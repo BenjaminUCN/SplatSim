@@ -248,10 +248,16 @@ def launch_robot_server(args: Args):
                    for name, cam in (cfg.get("cameras") or {}).items()}
         gripper_cfg = cfg.get("gripper") or {}
         external_gripper = None
-        if gripper_cfg.get("type", "xarm") == "xl330":
+        gripper_type = gripper_cfg.get("type", "xarm")
+        if gripper_type == "xl330":
             from splatsim.robots.xl330_gripper import XL330Gripper
 
             external_gripper = XL330Gripper.from_config(gripper_cfg)
+        elif gripper_type == "pruner":
+            from splatsim.robots.pruner_gripper import PrunerGripper
+
+            external_gripper = PrunerGripper.from_config(gripper_cfg)
+        if external_gripper is not None:
             external_gripper.start()
         robot = XArmRobot(ip=ip, control_mode=args.control_mode, command_hz=args.hz,
                           external_gripper=external_gripper)

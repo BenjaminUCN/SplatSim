@@ -534,7 +534,7 @@ class StationPanel:
         """Controles del robot propios de cada backend (dentro de la carpeta Robot)."""
 
     def _build_gripper_gui(self):
-        """Gripper que no va por el brazo (XL330 + OpenRB-150), si el backend tiene uno."""
+        """Gripper que no va por el brazo (XL330 o pruner + OpenRB-150), si el backend tiene uno."""
         self._gripper_status = None
         gripper = getattr(self.s, "external_gripper", None)
         if gripper is None:
@@ -546,7 +546,8 @@ class StationPanel:
                 "Torque off", hint="Releases the servo, e.g. to free it by hand. Recover enables it again")
             recover = self.v.gui.add_button(
                 "Recover", color="yellow",
-                hint="Reconnects, reboots the servo if it has an error, and holds where it is")
+                hint=getattr(gripper, "RECOVER_HINT",
+                             "Reconnects, reboots the servo if it has an error, and holds where it is"))
         buttons.on_click(lambda e: gripper.command(0.0 if e.target.value == "Open" else 1.0))
         self._on_click(torque_off, gripper.torque_off)
         self._on_click(recover, gripper.recover)
