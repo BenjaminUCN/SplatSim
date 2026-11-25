@@ -4,13 +4,18 @@ ip: 172.16.33.89
 # Joint pose (rad, 5 joints) that Reset Robot moves to, slowly. null = Reset Robot does nothing.
 # Read from the real arm on 2026-10-28 (deg: 0, -27.5, -29.5, -34.7, 0.2). The sim resets to
 # [0.0, -0.4886, -0.5235, -0.6108, 0.0] (joint_states of xarm5_lite_plant_v3 in objects.yaml).
-home_joints: [0.0, -0.48, -0.5149, -0.6056, 0.0035]
+# Tilted reset of the C400-TR sim scene (J4 -0.2858), for A0-JR zero-shot. Measured home from 2026-10-28:
+#home_joints: [0.0, -0.48, -0.5149, -0.6056, 0.0035]
+home_joints: [0.0, -0.4886, -0.5235, -0.2858, 0.0]
 reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Robot
 # Cameras: name the policy sees (same as in the sim) -> RealSense serial and ZMQ port of its
 # camera node. serial: null = the detection order of launch_camera_nodes.py (not stable).
 cameras:
-  wrist_rgb: {serial: null, port: 5000}
-  base_rgb: {serial: null, port: 5001}
+  # serials quoted: launch_camera_nodes.py --config compares them as strings
+  # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
+  wrist_rgb: {serial: "243722061184", port: 5000, flip: true}   # D415 upside down, wrist, 15 deg wedge + shift plate since 2026-11-25 (sim: xarm5_pruner_w15s50_fit)
+  #wrist_rgb: {serial: "944622074924", port: 5000}  # D435, wrist (Camera Stand, 12 deg wedge)
+  base_rgb: {serial: "347622074027", port: 5001}    # D435i, base (aimed by hand)
 recordings: ~/data/bc_data/real   # default folder for recordings (r/s + Enter, panel)
 max_record_seconds: 120
 # URDF shown in the control panel's 3D view (null = the one of --robot_name in objects.yaml)
@@ -27,17 +32,17 @@ gripper:
   # panel): closes slowly to the stop, then opens open_travel pulses.
   # +1/-1, written by: python scripts/xarm5/pruner.py direction (the v4 sketch uses 1).
   # null = it never homes, so it never moves.
-  closing_direction: null
+  closing_direction: 1
   open_travel: 8716         # pulses opened from the closing stop (766 deg; design 8966 = 788 deg)
   max_close_search: 9386    # most it turns looking for the closing stop (825 deg)
-  normal_current_ma: 200    # current at the start of every move
+  normal_current_ma: 900    # current at the start of every move
   current_limit_ma: 1750    # stuck: current rises current_step_ma at a time up to this (XL330 max 1750;
   current_step_ma: 100      # through the board's USB alone the fuse limits it to 500 mA: use 5 V supply)
   profile_velocity: 120     # 0.229 rpm units: 120 = 27 rpm, ~5 s from open to closed
   profile_acceleration: 30
   escalate_seconds: 0.3     # not advancing this long: more current
   stall_seconds: 0.8        # not advancing at current_limit_ma this long: stops pushing
-  binary_threshold: null    # null = follows the 0-1 command; 0.1 = all open below, all closed from it (RoboHarvest)
+  binary_threshold: 0.5    # null = follows the 0-1 command; 0.1 = all open below, all closed from it (RoboHarvest)
   # --- xl330 only (python scripts/xarm5/xl330_gripper.py calibrate). null = it does not move.
   open_position: null
   closed_position: null
