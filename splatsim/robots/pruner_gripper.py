@@ -10,7 +10,7 @@ Reemplaza al gripper como XL330Gripper (mismo bus, mismo hilo y misma convenció
     Cierra despacio y con poca corriente hasta el tope (la hoja contra el yunque) y abre
     open_travel desde ahí sin buscar un tope de apertura. El sector dentado solo tiene ~84° de
     servo de sobra a cada lado: ninguna búsqueda ni comando gira más allá.
-  - El sentido de cierre se confirma una vez con scripts/xarm5/pruner.py direction (un toque de 10°)
+  - El sentido de cierre se confirma una vez con scripts/xarm5/robot/pruner.py direction (un toque de 10°)
     y queda en la config: al revés, buscar el tope de cierre sacaría el piñón del sector.
   - Conectar no mueve la hoja. home() lo pide el operador (Recover en el panel, o el script), como
     Enable arm en el brazo. Torque off cancela un home en curso.
@@ -94,7 +94,7 @@ class PrunerGripper(XL330Gripper):
 
     def _not_ready_reason(self) -> str:
         if self.closing_direction not in (1, -1):
-            return "closing direction not confirmed: run scripts/xarm5/pruner.py direction"
+            return "closing direction not confirmed: run scripts/xarm5/robot/pruner.py direction"
         return "not homed: press Recover"
 
     # ── interfaz ─────────────────────────────────────────────────────────────

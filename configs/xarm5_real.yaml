@@ -10,6 +10,9 @@ home_joints: [0.0, -0.4886, -0.5235, -0.2858, 0.0]
 reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Robot
 # Cameras: name the policy sees (same as in the sim) -> RealSense serial and ZMQ port of its
 # camera node. serial: null = the detection order of launch_camera_nodes.py (not stable).
+# Todas en 16:9 a 640x360, como la sim (camera_image_size [360, 640]); a 640x480 la RealSense recorta los lados.
+# Muñeca: D415 sobre la cuña (12° el 24-nov, 15° desde el 25-nov; fx 454.22, cx 318.54, cy 185.60 a 640x360). Base: D435i.
+camera_size: [640, 360]   # ancho, alto; una cámara puede pedir otro con size: [w, h]
 cameras:
   # serials quoted: launch_camera_nodes.py --config compares them as strings
   # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
@@ -30,7 +33,7 @@ gripper:
   baudrate: 57600
   # --- pruner (splatsim/robots/pruner_gripper.py). Positions are found by homing (Recover in the
   # panel): closes slowly to the stop, then opens open_travel pulses.
-  # +1/-1, written by: python scripts/xarm5/pruner.py direction (the v4 sketch uses 1).
+  # +1/-1, written by: python scripts/xarm5/robot/pruner.py direction (the v4 sketch uses 1).
   # null = it never homes, so it never moves.
   closing_direction: 1
   open_travel: 8716         # pulses opened from the closing stop (766 deg; design 8966 = 788 deg)
@@ -43,6 +46,6 @@ gripper:
   escalate_seconds: 0.3     # not advancing this long: more current
   stall_seconds: 0.8        # not advancing at current_limit_ma this long: stops pushing
   binary_threshold: 0.5    # null = follows the 0-1 command; 0.1 = all open below, all closed from it (RoboHarvest)
-  # --- xl330 only (python scripts/xarm5/xl330_gripper.py calibrate). null = it does not move.
+  # --- xl330 only (python scripts/xarm5/robot/xl330_gripper.py calibrate). null = it does not move.
   open_position: null
   closed_position: null

@@ -1,4 +1,4 @@
-"""Estado y acción en articulaciones: action_space.py, scripts/xarm5/to_joint_space.py y el agente.
+"""Estado y acción en articulaciones: action_space.py, scripts/xarm5/dataset/to_joint_space.py y el agente.
 
     python -m unittest discover -s tests -p "test_action_space.py"
 Arma un dataset LeRobot diminuto (solo estado y acción, sin imágenes) desde .pkl falsos, así no necesita
@@ -22,8 +22,8 @@ from splatsim.agents.lerobot_diffusion_agent import LeRobotDiffusionAgent
 from splatsim.utils.data.action_space import JOINT_NAMES, action_space_of, feature_names, joint_state_action
 from splatsim.utils.data.dataset_sources import write_sources
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "xarm5"))
-import to_joint_space  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.xarm5.dataset import to_joint_space  # noqa: E402
 
 
 def fake_pkl(ep: int, k: int) -> dict:
@@ -121,6 +121,8 @@ class JointAgentTest(unittest.TestCase):
         agent.gripper_threshold = None
         agent.hold_while_closing = False
         agent.latch_closed = False
+        agent.close_when_cuttable = False
+        agent.close_detector = None
         seen = []
         agent._build_obs = lambda obs: seen.append(obs) or {}
         agent.postprocess = lambda a: a
@@ -140,6 +142,13 @@ class JointAgentTest(unittest.TestCase):
         self.assertEqual(agent.gripper_command(), 1.0)
         agent.ee_gripper = 0.31
         self.assertEqual(agent.gripper_command(), 0.0)
+
+    def test_close_when_cuttable_ignores_the_predicted_command(self):
+        cmd = LeRobotDiffusionAgent._cuttable_command
+        self.assertEqual(cmd({"peduncle_cuttable": False}), 0.0)
+        self.assertEqual(cmd({"peduncle_cuttable": None}), 0.0)   # sin cortadora o ya cortado
+        self.assertEqual(cmd({}), 0.0)
+        self.assertEqual(cmd({"peduncle_cuttable": True}), 1.0)
 
     def test_hold_while_closing_keeps_the_arm_still_until_closed(self):
         agent = object.__new__(LeRobotDiffusionAgent)

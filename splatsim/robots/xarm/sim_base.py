@@ -92,11 +92,14 @@ class XArm5SimBase:
 
         # joint_states trae un 0 extra al principio (la articulación del mundo)
         self.initial_joint_state = scene["joint_states"][0][1:]
+        # pose del brazo en el splat (la de la captura); si no se da, es la de reset
+        self.splat_joint_state = scene.get("splat_joint_states", scene["joint_states"])[0][1:]
         num_joints = p.getNumJoints(self.dummy_robot)
         if len(self.initial_joint_state) > num_joints:
             print(f"Warning: Provided initial joint positions ({len(self.initial_joint_state)}) exceed "
                   f"the number of joints ({num_joints}). Truncating to {num_joints} positions.")
             self.initial_joint_state = self.initial_joint_state[:num_joints]
+        self.splat_joint_state = self.splat_joint_state[:len(self.initial_joint_state)]
         self.joint_signs = [1] * len(self.initial_joint_state)
 
         self._load_objects()
@@ -129,9 +132,16 @@ class XArm5SimBase:
         models_lib = md.model_lib()
         self.urdf_object_list, self.urdf_object_mass_list = [], []
         for name in self.object_name_list:
-            if name not in models_lib.model_name_list:
+            # urdf_path en objects.yaml (splat_object_urdf.py: la malla del splat, con la colisión de
+            # urdf_models) o el de urdf_models
+            urdf = self.object_config.get(name, {}).get("urdf_path")
+            if urdf is not None:
+                urdf = os.path.expanduser(urdf)
+                if not os.path.exists(urdf):
+                    raise FileNotFoundError(f"urdf_path de {name} no existe: {urdf}")
+            elif name not in models_lib.model_name_list:
                 raise FileNotFoundError(f"{name} no está en urdf_models (submodules/pybullet-URDF-models)")
-            body = p.loadURDF(models_lib[name], [0.0, 0.0, 0.0], p.getQuaternionFromEuler([0, 0, 0]))
+            body = p.loadURDF(urdf or models_lib[name], [0.0, 0.0, 0.0], p.getQuaternionFromEuler([0, 0, 0]))
             self.urdf_object_list.append(body)
             self.urdf_object_mass_list.append(p.getDynamicsInfo(body, -1)[0])
             p.changeDynamics(body, -1, lateralFriction=OBJECT_FRICTION)
