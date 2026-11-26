@@ -19,6 +19,26 @@ from splatsim.robots.station.recorder import TrajectoryRecorder
 from splatsim.robots.station.urdf_view import xarm5_urdf_joints
 from splatsim.robots.station.zmq_server import ZMQRobotServer, ZMQServerThread
 
+class _FlangeHeight:
+    """Altura (m) de link_eef sobre la base del brazo para 5 ángulos, con el URDF del panel."""
+
+    def __init__(self, urdf_path: str | None):
+        import os
+        import yourdfpy
+        if not urdf_path or not os.path.exists(os.path.expanduser(urdf_path)):
+            raise SystemExit(f"min_flange_z necesita el URDF del brazo (urdf en configs/xarm5_real.yaml): {urdf_path}")
+        self.urdf = yourdfpy.URDF.load(os.path.expanduser(urdf_path), load_meshes=False,
+                                       build_collision_scene_graph=False, load_collision_meshes=False)
+        self.names = list(self.urdf.actuated_joint_names)
+        self.cfg = np.zeros(len(self.names))
+        self.idx = [self.names.index(f"joint{i + 1}") for i in range(5)]
+
+    def __call__(self, q) -> float:
+        self.cfg[self.idx] = np.asarray(q, dtype=float)[:5]
+        self.urdf.update_cfg(self.cfg)
+        return float(self.urdf.get_transform("link_eef")[2, 3])
+
+
 LOOP_HZ = 100            # vueltas por segundo del lazo del servidor (panel, teclado)
 RESET_TOLERANCE = 0.02   # rad: Reset Robot termina cuando todas las articulaciones están a esto
 RESET_EXTRA_TIME = 3.0   # s de margen sobre la duración prevista del reset antes de rendirse
@@ -38,7 +58,7 @@ class XArm5RealServer(OperatorMixin):
                  control_hz: int = 30, panel_port: int | None = 8080,
                  home_joints=None, reset_speed: float = 0.3,
                  path: str = "~/data/bc_data/real", max_record_seconds: float = 120,
-                 urdf_path: str | None = None):
+                 urdf_path: str | None = None, min_flange_z: float | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
         self.robot = robot
@@ -49,6 +69,11 @@ class XArm5RealServer(OperatorMixin):
         self.zmq_port = port
         self.home_joints = None if home_joints is None else np.asarray(home_joints, dtype=float)
         self.urdf_path = urdf_path         # el robot en la escena 3D del panel (None: no se muestra)
+        # piso de seguridad: no acepta objetivos con la brida (link_eef) bajo esta altura (m, desde la
+        # base del brazo); None = sin piso. La cinemática sale del URDF del panel
+        self.min_flange_z = min_flange_z
+        self._flange_fk = _FlangeHeight(urdf_path) if min_flange_z is not None else None
+        self._floor_warned = 0.0
         self.reset_speed = reset_speed
         self.path = path
         # el hilo ZMQ y el lazo del servidor (panel, teclado) comparten el driver y el recorder;
@@ -76,9 +101,31 @@ class XArm5RealServer(OperatorMixin):
 
     def command_joint_state(self, joint_state: np.ndarray) -> None:
         with self.lock:
+            joint_state = self._apply_floor(np.asarray(joint_state, dtype=float))
             self.robot.command_joint_state(joint_state)
             self._last_command = np.array(joint_state, dtype=float)
             self.recorder.on_command()
+
+    def _apply_floor(self, joint_state: np.ndarray) -> np.ndarray:
+        """Si el objetivo baja la brida de min_flange_z, el brazo se queda en el último objetivo
+        aceptado (o donde está); la pinza sí recibe la orden nueva."""
+        if self._flange_fk is None:
+            return joint_state
+        z = self._flange_fk(joint_state[:5])
+        if z >= self.min_flange_z:
+            return joint_state
+        hold = self._last_command if self._last_command is not None else self.robot.get_joint_state()
+        held = np.array(joint_state, dtype=float)
+        held[:5] = np.asarray(hold, dtype=float)[:5]
+        if self._flange_fk(held[:5]) < self.min_flange_z:   # ya estaba bajo el piso: donde está
+            held[:5] = np.asarray(self.robot.get_joint_state(), dtype=float)[:5]
+        now = time.monotonic()
+        if now - self._floor_warned > 1.0:
+            print(f"[xArm5 real] Piso de seguridad: objetivo con la brida a {z * 100:.1f} cm "
+                  f"(mínimo {self.min_flange_z * 100:.0f} cm, configs/xarm5_real.yaml min_flange_z); "
+                  "el brazo no baja más")
+            self._floor_warned = now
+        return held
 
     def set_object_pose(self, *args, **kwargs) -> None:
         """No hace nada: en el robot real los objetos se ponen a mano."""

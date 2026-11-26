@@ -268,7 +268,8 @@ def launch_robot_server(args: Args):
             path=cfg.get("recordings", "~/data/bc_data/real"),
             max_record_seconds=cfg.get("max_record_seconds", 120),
             # el URDF del archivo, o el de la escena del sim en objects.yaml
-            urdf_path=cfg.get("urdf") or object_config.get(args.robot_name, {}).get("urdf_path", [None])[0])
+            urdf_path=cfg.get("urdf") or object_config.get(args.robot_name, {}).get("urdf_path", [None])[0],
+            min_flange_z=cfg.get("min_flange_z"))
 
     else:
         if args.robot == "xarm":

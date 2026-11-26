@@ -7,6 +7,10 @@ ip: 172.16.33.89
 # Tilted reset of the C400-TR sim scene (J4 -0.2858), for A0-JR zero-shot. Measured home from 2026-10-28:
 #home_joints: [0.0, -0.48, -0.5149, -0.6056, 0.0035]
 home_joints: [0.0, -0.4886, -0.5235, -0.2858, 0.0]
+# Safety floor: commands that would put the flange (link_eef) below this height (m above the arm's
+# base) are held at the last accepted target. Demos rarely go below 0.08 (5th pct of their lowest point,
+# median 0.23); the 26-nov A0-RS trials dove to 0-0.10 and hit the base. null = no floor.
+min_flange_z: 0.12
 reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Robot
 # Cameras: name the policy sees (same as in the sim) -> RealSense serial and ZMQ port of its
 # camera node. serial: null = the detection order of launch_camera_nodes.py (not stable).
