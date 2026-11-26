@@ -18,11 +18,17 @@ cameras:
   # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
   wrist_rgb: {serial: "243722061184", port: 5000, flip: true}   # D415 upside down, wrist, 15 deg wedge + shift plate since 2026-11-25 (sim: xarm5_pruner_w15s50_fit)
   #wrist_rgb: {serial: "944622074924", port: 5000}  # D435, wrist (Camera Stand, 12 deg wedge)
-  base_rgb: {serial: "347622074027", port: 5001}    # D435i, base (aimed by hand)
+  #base_rgb: {serial: "347622074027", port: 5001}    # D435i, base (aimed by hand)
 recordings: ~/data/bc_data/real   # default folder for recordings (r/s + Enter, panel)
 max_record_seconds: 120
 # URDF shown in the control panel's 3D view (null = the one of --robot_name in objects.yaml)
-urdf: null
+# B3 pruner + D415 upside down on the 15 deg wedge and shift plate, camera fitted to the real scan
+# (scene xarm5_realscan_v1w100, the one A0-RS trained on). Build it with:
+#   U=~/data/xarm5_lite_urdf/ufactory_xarm5_urdf; python scripts/xarm5/robot/build_hand_held_urdf.py --src $U/xarm5.urdf
+#   --dst $U/xarm5_b3_d415_w15_s50_rs.urdf --mesh-dir splatsim/robot_definitions/meshes/hand_held_b3 --camera-down
+#   --lens-camera --camera-model d415 --camera-wedge-deg 15 --no-real-blade --camera-shift-mm 50.4 0 5 --camera-flipped
+#   --camera-fit-deg 1.79 -1.34 -1.06
+urdf: ~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf
 # Gripper. type: pruner = cutting pruner B3 (XL330-M288 + three gear stages, 788 deg of servo)
 # with an OpenRB-150 running the usb_to_dynamixel example; xl330 = hand_held_XL330 (under one turn);
 # xarm = the xArm gripper, through the arm's controller.

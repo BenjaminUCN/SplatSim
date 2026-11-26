@@ -142,6 +142,7 @@ class StationPanel:
         path = getattr(self.s, "urdf_path", None)
         if not path:
             return None
+        path = os.path.expanduser(path)
         if not os.path.exists(path):
             print(f"[Panel] URDF no encontrado: {path} (el robot no se muestra en la escena)")
             return None
