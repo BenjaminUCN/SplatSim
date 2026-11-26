@@ -224,6 +224,9 @@ def save_local_model(label: str, entry: dict, path: str = LOCAL_MODELS_PATH) -> 
             models = (yaml.safe_load(f) or {}).get("models") or {}
     except FileNotFoundError:
         models = {}
+    # trial_args se escribe a mano (las opciones de evaluación): volver a cargar el modelo no las borra
+    if "trial_args" in (models.get(label) or {}) and "trial_args" not in entry:
+        entry = {**entry, "trial_args": models[label]["trial_args"]}
     models[label] = entry
     with open(path, "w") as f:
         f.write(_LOCAL_HEADER)

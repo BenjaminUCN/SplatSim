@@ -20,6 +20,7 @@ import glob
 import os
 import queue
 import re
+import shlex
 import shutil
 import signal
 import socket
@@ -674,6 +675,7 @@ class StationPanel:
             f"horizon {m.get('horizon')}, n_action_steps {m.get('n_action_steps')}, "
             f"n_obs_steps {m.get('n_obs_steps')}",
             m.get("notes") or "",
+            f"trial args: `{' '.join(self._trial_args(m))}`" if m.get("trial_args") else "",
         ]
         missing = self._missing_cameras(m)
         if missing:
@@ -716,6 +718,14 @@ class StationPanel:
             label, trials=False)
 
     @staticmethod
+    def _trial_args(model) -> list:
+        """Opciones de run_policy_trials.py con que se evaluó el modelo (trial_args de su entrada en
+        configs/local_models.yaml, p. ej. "--noise_scheduler DDIM --num_inference_steps 16
+        --hold_while_closing --latch_closed"): Record as trial y Run Trials lo corren igual que en el sim."""
+        args = model.get("trial_args") or []
+        return shlex.split(args) if isinstance(args, str) else [str(a) for a in args]
+
+    @staticmethod
     def _dataset_args(model) -> list:
         """--dataset_root para los modelos cargados a mano (los del registro lo buscan solos)."""
         return ["--dataset_root", model["dataset_root"]] if model.get("dataset_root") else []
@@ -742,7 +752,7 @@ class StationPanel:
 
     def _start_trials(self, label, model, extra: list, n: int):
         cmd = ["scripts/xarm5/trials/run_policy_trials.py", "--checkpoint", model["path"], *self._dataset_args(model),
-               "--run_name", label.removesuffix(LOCAL_SUFFIX),
+               *self._trial_args(model), "--run_name", label.removesuffix(LOCAL_SUFFIX),
                "--robot_port", str(self.s.zmq_port),
                "--trial_seconds", str(float(self._trial_seconds.value)), *extra]
         self._trial_info = {"done": 0, "total": n, "last": "", "root": None, "loading": "loading the model..."}
