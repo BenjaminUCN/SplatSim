@@ -56,6 +56,7 @@ STATUS_PERIOD = 0.2    # s entre refrescos de estado y pose del efector
 PREVIEW_PERIOD = 0.5   # s entre vistas previas (en el sim cuesta un render del splat)
 URDF_PERIOD = 0.05     # s entre actualizaciones del URDF en la escena 3D
 PREVIEW_DEFAULT = ("base_rgb", "wrist_rgb")  # vistas activas al abrir el panel
+PREVIEW_BASE_FALLBACK = "base_left_rgb"     # si no hay base_rgb (real con 3 cámaras), se muestra esta
 PREVIEW_H, PREVIEW_W = 240, 320              # tamaño de las vistas (la mitad de la imagen)
 PREVIEW_PANEL_WIDTH = 360
 MAIN_PANEL_WIDTH = 380
@@ -1027,7 +1028,10 @@ class StationPanel:
             # un arreglo (configs/camera_poses.yaml) marca de una vez sus cámaras
             arrangement = self.v.gui.add_dropdown(
                 "Arrangement", ["custom", *arrangements], initial_value="custom")
-            checks = {name: self.v.gui.add_checkbox(name, name in PREVIEW_DEFAULT)
+            shown = set(PREVIEW_DEFAULT)
+            if "base_rgb" not in self.s.preview_cameras:
+                shown.add(PREVIEW_BASE_FALLBACK)
+            checks = {name: self.v.gui.add_checkbox(name, name in shown)
                       for name in self.s.preview_cameras}
             for name, show in checks.items():
                 image = self.v.gui.add_image(
