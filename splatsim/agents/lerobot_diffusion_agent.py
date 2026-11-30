@@ -30,11 +30,6 @@ CLOSE_COMMAND = 0.5   # orden de la pinza desde la que cuenta como "cerrar" (las
 EE_LINK_INDEX = 6
 
 
-def wrap_angles(a):
-    """Ángulos a [-pi, pi)."""
-    return (np.asarray(a) + np.pi) % (2 * np.pi) - np.pi
-
-
 def checkpoint_relative_actions(checkpoint: str) -> bool:
     """train_config.yaml del modelo dice si se entrenó con acciones relativas al estado
     (train_diffusion.py --relative_actions); sin el archivo, absolutas."""
@@ -211,8 +206,8 @@ class LeRobotDiffusionAgent:
         # pose: estado y acción = pose de link_eef, la acción pasa por la IK; joints: 5 articulaciones +
         # pinza, la acción va directo al robot (splatsim/utils/data/action_space.py)
         self.action_space = action_space_of(self.dataset_metadata.features)
-        if self.action_space == "joints" and (self.relative_actions or self.ik_orientation != "off"):
-            raise ValueError("un modelo en articulaciones no usa IK ni acciones relativas")
+        if self.action_space == "joints" and self.ik_orientation != "off":
+            raise ValueError("un modelo en articulaciones no usa IK")
         print(f"[LeRobotDiffusionAgent] Espacio {self.action_space}, acciones "
               f"{'relativas' if self.relative_actions else 'absolutas'}, IK {self.ik_orientation}")
 
@@ -577,15 +572,16 @@ class LeRobotDiffusionAgent:
 
             if self.relative_actions and self._new_chunk_next():
                 # el chunk que viene se entrenó relativo al estado del último paso observado
-                self._chunk_reference = self.safe_to_numpy(obs["state"]).astype(np.float64).flatten()[:6]
+                # (pose: pos + euler; joints: las 5 articulaciones)
+                self._chunk_reference = self.safe_to_numpy(
+                    obs["joint_positions" if self.action_space == "joints" else "state"]).astype(np.float64).flatten()
             action = self.policy.select_action(obs_frame)
             action = self.postprocess(action)
 
             action_np = action.squeeze().cpu().numpy()
             if self.relative_actions:
-                action_np = action_np.astype(np.float64)
-                action_np[:3] += self._chunk_reference[:3]
-                action_np[3:6] = wrap_angles(action_np[3:6] + self._chunk_reference[3:6])
+                from splatsim.utils.data.relative_actions import to_absolute
+                action_np = to_absolute(action_np, self._chunk_reference, self.action_space)
             self.action_prediction = action_np
             print(f"New action prediction: {self.action_prediction}")
 

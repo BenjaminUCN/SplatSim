@@ -98,14 +98,20 @@ class TrainConfig:
     num_workers: int = 12
     prefetch_factor: int = 1
     image_augmentation: bool = True
+    # balance de blancos, saturación y gamma de la cámara al azar, antes de image_augmentation
+    # (splatsim/utils/data/color_augment.py): cubre la diferencia de color medida entre el render y la D415 real
+    color_augmentation: bool = False
+    # desenfoque, desenfoque de movimiento o realce al azar, antes de image_augmentation
+    # (splatsim/utils/data/sharpness_augment.py): el splat del tomate es más blando que la D415 real (28-nov)
+    sharpness_augmentation: bool = False
     # camera dropout: en cada muestra, cada cámara de camera_dropout se pone en negro (todos los pasos
     # observados) con probabilidad camera_dropout_p, como --blank_cameras de run_policy_trials.py.
     # Obliga a la política a usar las otras cámaras (sin esto, DP-16/8 ignora base_rgb). Nunca deja
     # una muestra sin ninguna cámara
     camera_dropout: tuple[str, ...] = ()
     camera_dropout_p: float = 0.3
-    # acciones relativas a la pose del estado en el último paso observado (pos y euler; el gripper
-    # queda absoluto). Ver splatsim/utils/data/relative_actions.py
+    # acciones relativas al estado del último paso observado (pose: pos y euler; joints: las 5
+    # articulaciones; el gripper queda absoluto). Ver splatsim/utils/data/relative_actions.py
     relative_actions: bool = False
     torch_compile: bool = False         # compila la U-Net y los encoders (no cambia el modelo guardado)
     # Fine-tuning: init_from es la carpeta de un modelo ya entrenado (model.safetensors y config.json); se
@@ -163,6 +169,19 @@ def load_config(argv: list[str]) -> TrainConfig:
     return replace(cfg, output_root=expand(cfg.output_root), dataset_root=expand(cfg.dataset_root),
                    init_from=expand(cfg.init_from) if cfg.init_from else None,
                    extra_datasets=tuple(expand(d) for d in cfg.extra_datasets))
+
+
+def make_transforms(cfg) -> torch.nn.Module | None:
+    """Transformaciones de imagen del entrenamiento: ColorShift (si color_augmentation), SharpnessShift (si
+    sharpness_augmentation) y luego las de LeRobot."""
+    from splatsim.utils.data.color_augment import Chain, ColorShift
+    from splatsim.utils.data.sharpness_augment import SharpnessShift
+    color = ColorShift() if cfg.color_augmentation else None
+    sharp = SharpnessShift() if cfg.sharpness_augmentation else None
+    base = make_image_transforms() if cfg.image_augmentation else None
+    if color is None and sharp is None:
+        return base
+    return Chain(color, sharp, base)
 
 
 def make_image_transforms() -> ImageTransforms:
@@ -637,13 +656,12 @@ def main(cfg: TrainConfig):
         print(f"Fine-tuning: parte de los pesos de {cfg.init_from}")
     stats = dataset_metadata.stats
     print(f"Estado y acción: {action_space_of(dataset_metadata.features)}")
-    if cfg.relative_actions and action_space_of(dataset_metadata.features) == "joints":
-        raise SystemExit("relative_actions es para la pose de link_eef (pos y Euler), no para articulaciones")
+    space = action_space_of(dataset_metadata.features)
     if cfg.relative_actions:
         from splatsim.utils.data.relative_actions import relative_action_stats, save_stats
         ref = policy_cfg.n_obs_steps - 1     # índice del frame de referencia en observation.state
         offsets = [i - (ref + policy_cfg.observation_delta_indices[0]) for i in policy_cfg.action_delta_indices]
-        action_stats = relative_action_stats(cfg.dataset_root, offsets, stats["action"])
+        action_stats = relative_action_stats(cfg.dataset_root, offsets, stats["action"], space)
         save_stats(action_stats, output_directory)
         stats = {**stats, "action": action_stats}
         print(f"Acciones relativas: offsets {offsets[0]}..{offsets[-1]}, "
@@ -683,7 +701,7 @@ def main(cfg: TrainConfig):
         cfg.dataset_id,
         root=cfg.dataset_root,
         delta_timestamps=delta_timestamps,
-        image_transforms=make_image_transforms() if cfg.image_augmentation else None,
+        image_transforms=make_transforms(cfg),
     )
 
     image_keys = list(policy_cfg.image_features)
@@ -701,7 +719,7 @@ def main(cfg: TrainConfig):
             repo_id = f"local/{Path(root).name}"
             check_extra_dataset(LeRobotDatasetMetadata(repo_id, root=root), dataset_metadata, needed)
             extra = LeRobotDataset(repo_id, root=root, delta_timestamps=delta_timestamps,
-                                   image_transforms=make_image_transforms() if cfg.image_augmentation else None)
+                                   image_transforms=make_transforms(cfg))
             datasets.append(extra)
             parts.append(Uint8Images(extra, image_keys))
         keys = set.intersection(*(set(p[0]) for p in parts))
@@ -765,7 +783,7 @@ def main(cfg: TrainConfig):
                 batch = images_to_float(batch, image_keys, device)
                 batch = drop_cameras(batch, image_keys, cfg.camera_dropout, cfg.camera_dropout_p)
                 if cfg.relative_actions:
-                    batch["action"] = to_relative(batch["action"], batch["observation.state"], policy_cfg.n_obs_steps - 1)
+                    batch["action"] = to_relative(batch["action"], batch["observation.state"], policy_cfg.n_obs_steps - 1, space)
                 batch = preprocessor(batch)
                 release_step_inputs(preprocessor)
 
