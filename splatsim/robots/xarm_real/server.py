@@ -58,7 +58,8 @@ class XArm5RealServer(OperatorMixin):
                  control_hz: int = 30, panel_port: int | None = 8080,
                  home_joints=None, reset_speed: float = 0.3,
                  path: str = "~/data/bc_data/real", max_record_seconds: float = 120,
-                 urdf_path: str | None = None, min_flange_z: float | None = None):
+                 urdf_path: str | None = None, min_flange_z: float | None = None,
+                 camera_intrinsics: dict | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
         self.robot = robot
@@ -69,6 +70,8 @@ class XArm5RealServer(OperatorMixin):
         self.zmq_port = port
         self.home_joints = None if home_joints is None else np.asarray(home_joints, dtype=float)
         self.urdf_path = urdf_path         # el robot en la escena 3D del panel (None: no se muestra)
+        # nombre de cámara -> (fx, fy, cx, cy) de la imagen que llega (el panel proyecta la grilla)
+        self.camera_intrinsics = {k: v for k, v in (camera_intrinsics or {}).items() if v}
         # piso de seguridad: no acepta objetivos con la brida (link_eef) bajo esta altura (m, desde la
         # base del brazo); None = sin piso. La cinemática sale del URDF del panel
         self.min_flange_z = min_flange_z

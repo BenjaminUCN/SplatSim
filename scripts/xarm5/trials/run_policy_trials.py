@@ -500,7 +500,10 @@ def main(args: Args) -> None:
                         place = (f"at grid position #{pos_idx} {tuple(apple_pos)}" if apple_pos
                                  else "where you want it")
                         answer = ask_operator(robot, f"Trial {n}/{total}: place the tomato {place}, "
-                                              "then press Start", ["Start", "Skip", "Stop trials"])
+                                              "then press Start", ["Start", "Skip", "Stop trials"],
+                                              target_index=None if args.here else pos_idx,
+                                              target=apple_pos,
+                                              grid=[list(map(float, p)) for p in apple_grid])
                         if answer == "Stop trials":
                             stop = True
                             break

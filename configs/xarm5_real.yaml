@@ -20,7 +20,10 @@ camera_size: [640, 360]   # ancho, alto; una cámara puede pedir otro con size: 
 cameras:
   # serials quoted: launch_camera_nodes.py --config compares them as strings
   # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
-  wrist_rgb: {serial: "243722061184", port: 5000, flip: true}   # D415 upside down, wrist, 15 deg wedge + shift plate since 2026-11-25 (sim: xarm5_pruner_w15s50_fit)
+  # intrinsics [fx, fy, cx, cy] at the streamed size (after flip): the panel projects the tomato grid
+  # on wrist_rgb with them while run_policy_trials asks to place the tomato
+  # cx, cy of the flipped image: (639 - 318.54, 359 - 185.60), as wrist_camera_principal_px in the sim
+  wrist_rgb: {serial: "243722061184", port: 5000, flip: true, intrinsics: [454.22, 453.58, 320.46, 173.40]}   # D415 upside down, wrist, 15 deg wedge + shift plate since 2026-11-25 (sim: xarm5_pruner_w15s50_fit)
   #wrist_rgb: {serial: "944622074924", port: 5000}  # D435, wrist (Camera Stand, 12 deg wedge)
   #base_rgb: {serial: "347622074027", port: 5001}    # D435i, base (aimed by hand)
   # base names = the 3cam arrangement of the sim (configs/camera_poses.yaml): base_left_rgb, base_right_rgb, wrist_rgb

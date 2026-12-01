@@ -57,6 +57,7 @@ PREVIEW_PERIOD = 0.5   # s entre vistas previas (en el sim cuesta un render del 
 URDF_PERIOD = 0.05     # s entre actualizaciones del URDF en la escena 3D
 PREVIEW_DEFAULT = ("base_rgb", "wrist_rgb")  # vistas activas al abrir el panel
 PREVIEW_BASE_FALLBACK = "base_left_rgb"     # si no hay base_rgb (real con 3 cámaras), se muestra esta
+TARGET_CAMERA = "wrist_rgb"                 # vista donde se dibuja la grilla del tomate (robot real)
 PREVIEW_H, PREVIEW_W = 240, 320              # tamaño de las vistas (la mitad de la imagen)
 PREVIEW_PANEL_WIDTH = 360
 MAIN_PANEL_WIDTH = 380
@@ -114,6 +115,7 @@ class StationPanel:
         self.v.scene.add_grid("/ground", width=2.0, height=2.0, cell_size=0.1, section_size=0.5)
         self._ee = self.v.scene.add_frame("/ee", axes_length=0.06, axes_radius=0.004)
         self._urdf = self._load_urdf()
+        self._projector = None   # WristProjector de la grilla del tomate (None: sin crear; False: no hay)
 
         # panel principal a la derecha, en pestañas por tarea; vistas de cámara en
         # una ventana aparte a la izquierda (se puede mover, acoplar o minimizar)
@@ -1056,7 +1058,44 @@ class StationPanel:
             return
         images = self.s.preview_images(names, max_age=2 * PREVIEW_PERIOD)
         for name, img in images.items():
+            if name == TARGET_CAMERA:
+                img = self._draw_target(img)
             self._previews[name][1].image = img[::2, ::2]
+
+    def _draw_target(self, img):
+        """wrist_rgb con la grilla del tomate y la posición pedida, mientras el operador la pone."""
+        op = getattr(self.s, "operator", None)
+        if op is None or op.text is None or (op.grid is None and op.target is None):
+            return img
+        if self._projector is None:
+            self._projector = self._make_projector()
+        if not self._projector:
+            return img
+        try:
+            from splatsim.robots.station.target_overlay import draw_grid
+
+            return draw_grid(img, self._projector, self.s.urdf_joint_positions(), op.grid,
+                             op.target_index, op.target)
+        except Exception as e:   # la vista sigue aunque falle el dibujo
+            print(f"[Panel] No se pudo dibujar la grilla en {TARGET_CAMERA}: {e}")
+            self._projector = False
+            return img
+
+    def _make_projector(self):
+        """WristProjector con el URDF del panel y los intrínsecos de wrist_rgb, o False si falta algo."""
+        path = getattr(self.s, "urdf_path", None)
+        intrinsics = (getattr(self.s, "camera_intrinsics", None) or {}).get(TARGET_CAMERA)
+        if not path or not intrinsics:
+            print(f"[Panel] Sin grilla en {TARGET_CAMERA}: falta "
+                  f"{'urdf_path' if not path else 'intrinsics de ' + TARGET_CAMERA + ' (configs/xarm5_real.yaml)'}")
+            return False
+        try:
+            from splatsim.robots.station.target_overlay import WristProjector
+
+            return WristProjector(path, intrinsics)
+        except Exception as e:
+            print(f"[Panel] Sin grilla en {TARGET_CAMERA}: {e}")
+            return False
 
     # ── loop ─────────────────────────────────────────────────────────────────
     def update(self) -> None:
@@ -1095,6 +1134,11 @@ class StationPanel:
             self._op_folder.visible = False
             return
         self._op_text.content = f"**{op.text}**"
+        if (op.grid is not None or op.target is not None) and TARGET_CAMERA in self._previews:
+            self._previews[TARGET_CAMERA][0].value = True   # la vista con la grilla
+            self._previews[TARGET_CAMERA][1].visible = True
+            self._op_text.content += (f"\n\nIn the **{TARGET_CAMERA}** view: magenta circle = where the "
+                                      "tomato goes, white dots = the other grid positions.")
         with self._op_folder:
             self._op_buttons = self.v.gui.add_button_group("Answer", op.options)
         prompt_id = op.id
