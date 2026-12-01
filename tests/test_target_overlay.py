@@ -40,3 +40,16 @@ def test_projection_and_drawing():
     # el círculo del ensayo rodea el centro óptico
     u, v = int(INTR[2]), int(INTR[3])
     assert out[v - 60:v + 60, u - 60:u + 60].any()
+
+
+def test_fixed_projector_matches_sim_camera_axes():
+    """Una base mirando a -x (las plantas) con rpy del sim: un punto delante cae en el centro óptico."""
+    from splatsim.robots.station.target_overlay import FixedProjector
+    from splatsim.robots.xarm.cameras import rpy_matrix
+
+    rpy = (-1.562, 0.0, -4.958)
+    proj = FixedProjector((-0.18, -0.19, 0.142), rpy, (456.8, 456.0, 326.5, 188.4))
+    forward = rpy_matrix(rpy)[:, 2]
+    assert forward[0] < -0.9                          # el eje óptico mira hacia las plantas (-x)
+    uv, z = proj.project({}, [np.add((-0.18, -0.19, 0.142), 0.7 * forward)])
+    assert np.allclose(uv[0], (326.5, 188.4), atol=1e-6) and z[0] == pytest.approx(0.7)

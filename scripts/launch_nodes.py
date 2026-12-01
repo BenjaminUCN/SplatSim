@@ -271,7 +271,8 @@ def launch_robot_server(args: Args):
             urdf_path=cfg.get("urdf") or object_config.get(args.robot_name, {}).get("urdf_path", [None])[0],
             min_flange_z=cfg.get("min_flange_z"),
             camera_intrinsics={name: cam.get("intrinsics")
-                               for name, cam in (cfg.get("cameras") or {}).items()})
+                               for name, cam in (cfg.get("cameras") or {}).items()},
+            camera_poses={name: cam.get("pose") for name, cam in (cfg.get("cameras") or {}).items()})
 
     else:
         if args.robot == "xarm":

@@ -1,11 +1,15 @@
-"""Grilla del tomate proyectada sobre la vista de la muñeca del panel, para ponerlo a mano.
+"""Grilla del tomate proyectada sobre las vistas de cámara del panel, para ponerlo a mano.
 
 En el robot real, run_policy_trials.py pide al operador poner el tomate en la posición k de la grilla
-(ask_operator con target y grid). Mientras la pregunta está abierta, el panel dibuja sobre wrist_rgb
-todas las posiciones de la grilla (puntos chicos con su número) y la del ensayo (círculo del tamaño
-del tomate + cruz). La pose de la cámara sale del URDF del panel (link wrist_camera_link, ejes OpenCV:
-x a la derecha, y hacia abajo, z hacia adelante, como la renderiza el sim) con las articulaciones
-actuales; los puntos están en el mundo del sim, cuyo origen es la base del brazo.
+(ask_operator con target y grid). Mientras la pregunta está abierta, el panel dibuja sobre cada cámara
+con intrínsecos y pose conocida todas las posiciones de la grilla (puntos chicos con su número) y la
+del ensayo (círculo del tamaño del tomate + cruz). Ejes de cámara OpenCV (x a la derecha, y hacia
+abajo, z hacia adelante), como las renderiza el sim; los puntos están en el mundo del sim, cuyo origen
+es la base del brazo.
+  wrist_rgb: WristProjector, la pose sale del URDF del panel (link wrist_camera_link) con las
+             articulaciones actuales.
+  base_*_rgb: FixedProjector, pose fija {xyz, rpy} de configs/xarm5_real.yaml (rpy como el sim:
+             Rz(yaw) Ry(pitch) Rx(roll)).
 """
 import os
 
@@ -19,7 +23,42 @@ GRID_COLOR = (255, 255, 255)
 SHADOW = (0, 0, 0)
 
 
-class WristProjector:
+class _Projector:
+    def __init__(self, intrinsics):
+        """intrinsics: (fx, fy, cx, cy) en píxeles de la imagen que muestra el panel."""
+        self.fx, self.fy, self.cx, self.cy = (float(v) for v in intrinsics)
+
+    def camera_pose(self, joints: dict) -> np.ndarray:
+        raise NotImplementedError
+
+    def project(self, joints: dict, points) -> tuple[np.ndarray, np.ndarray]:
+        """joints: {nombre de joint del URDF: ángulo}; points: Nx3 en el mundo (base del brazo).
+        Devuelve (uv Nx2 en píxeles, z N en m; z <= 0 = detrás de la cámara)."""
+        T = np.linalg.inv(self.camera_pose(joints))
+        p = np.asarray(points, dtype=float).reshape(-1, 3)
+        pc = p @ T[:3, :3].T + T[:3, 3]
+        z = pc[:, 2]
+        safe = np.where(z > 1e-6, z, 1e-6)
+        uv = np.stack([self.fx * pc[:, 0] / safe + self.cx, self.fy * pc[:, 1] / safe + self.cy], 1)
+        return uv, z
+
+
+class FixedProjector(_Projector):
+    """Cámara fija en el mundo (las bases)."""
+
+    def __init__(self, xyz, rpy, intrinsics):
+        from splatsim.robots.xarm.cameras import rpy_matrix
+
+        super().__init__(intrinsics)
+        self.T = np.eye(4)
+        self.T[:3, :3] = rpy_matrix(rpy)
+        self.T[:3, 3] = xyz
+
+    def camera_pose(self, joints: dict) -> np.ndarray:
+        return self.T
+
+
+class WristProjector(_Projector):
     def __init__(self, urdf_path: str, intrinsics):
         """intrinsics: (fx, fy, cx, cy) en píxeles de la imagen que muestra el panel."""
         import yourdfpy
@@ -29,19 +68,11 @@ class WristProjector:
         if CAMERA_LINK not in self.urdf.link_map:
             raise ValueError(f"{urdf_path} no tiene {CAMERA_LINK}")
         self.names = list(self.urdf.actuated_joint_names)
-        self.fx, self.fy, self.cx, self.cy = (float(v) for v in intrinsics)
+        super().__init__(intrinsics)
 
-    def project(self, joints: dict, points) -> tuple[np.ndarray, np.ndarray]:
-        """joints: {nombre de joint del URDF: ángulo}; points: Nx3 en el mundo (base del brazo).
-        Devuelve (uv Nx2 en píxeles, z N en m; z <= 0 = detrás de la cámara)."""
+    def camera_pose(self, joints: dict) -> np.ndarray:
         self.urdf.update_cfg(np.array([float(joints.get(n, 0.0)) for n in self.names]))
-        T = np.linalg.inv(self.urdf.get_transform(CAMERA_LINK))
-        p = np.asarray(points, dtype=float).reshape(-1, 3)
-        pc = p @ T[:3, :3].T + T[:3, 3]
-        z = pc[:, 2]
-        safe = np.where(z > 1e-6, z, 1e-6)
-        uv = np.stack([self.fx * pc[:, 0] / safe + self.cx, self.fy * pc[:, 1] / safe + self.cy], 1)
-        return uv, z
+        return self.urdf.get_transform(CAMERA_LINK)
 
 
 def _text(img, s, org, color, scale=0.5):
@@ -49,7 +80,7 @@ def _text(img, s, org, color, scale=0.5):
     cv2.putText(img, s, org, cv2.FONT_HERSHEY_SIMPLEX, scale, color, 1, cv2.LINE_AA)
 
 
-def draw_grid(img: np.ndarray, projector: WristProjector, joints: dict, grid, target_index=None,
+def draw_grid(img: np.ndarray, projector: _Projector, joints: dict, grid, target_index=None,
               target=None) -> np.ndarray:
     """Copia de img (RGB) con la grilla y la posición del ensayo. target: el punto (x, y, z) del
     ensayo, si no está en grid o no hay target_index."""
