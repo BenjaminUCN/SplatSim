@@ -81,6 +81,12 @@ class Args:
     occlusion_targets: tuple[float, ...] | None = None
     leaf_dir: str = "~/data/occluders/xarm5_lite_plant_v3"
     leaf_seed: int = 0
+    # hojas de fondo al azar detrás del tomate en cada ensayo (splatsim/utils/scene/background_leaves.py),
+    # de esta carpeta (p. ej. ~/data/occluders/xarm5_realscan_v1w100, de auto_leaves.py). El sorteo depende
+    # solo de background_seed, la posición y el ensayo: todos los modelos ven el mismo fondo
+    background_leaf_dir: str | None = None
+    background_seed: int = 0
+    background_n: tuple[int, int] = (40, 60)
     # cámara en que la hoja tapa el tomate (None: las cámaras base, como antes). Con wrist_rgb, la hoja
     # se ajusta con el brazo en la pose de pregrasp del planner (efector a leaf_pregrasp m del punto de
     # agarre, inclinación leaf_pitch_deg o la más cercana que alcance), porque en la pose inicial la
@@ -135,6 +141,15 @@ class Args:
     # cámaras que la política recibe en negro (p. ej. base_rgb o wrist_rgb), para medir de cuál depende.
     # Solo cambia lo que ve la política: la grabación del ensayo guarda la imagen real
     blank_cameras: tuple[str, ...] = ()
+    # color de la cámara del robot real en las imágenes que recibe la política: ganancias R G B y
+    # saturación (splatsim/utils/data/color_augment.py; lo medido el 27-nov es 0.81 0.92 1.06 0.6).
+    # Como blank_cameras, solo cambia lo que ve la política (y el detector de cierre), no la grabación
+    color_shift: tuple[float, ...] = ()
+    # realce (unsharp mask) de las imágenes que recibe la política, AMOUNT y SIGMA en px
+    # (splatsim/utils/data/sharpness_augment.py): img + amount · (img − gauss(img, sigma)). Para probar la política
+    # con un tomate más nítido que el del splat (29-nov: a igual ancho la D415 real es ~1.3–1.5 veces más nítida).
+    # Se aplica después de color_shift y, como él, no cambia la grabación
+    sharpen: tuple[float, ...] = ()
     # mide cuánto del tomate tapa la escena en esta cámara (p. ej. wrist_rgb) cada track_every pasos
     # de control durante el ensayo, no solo al inicio: guarda la serie en occlusion_track.json de cada
     # episodio y su resumen en trials.csv (track_<cámara>_mean, _max, _pre_success y _in_view)
@@ -164,6 +179,20 @@ def leaf_columns(fit: dict | None, target: float | None) -> dict:
         return {}
     return {"occlusion_target": target, "leaf_status": fit.get("status"), "leaf": fit.get("leaf"),
             "leaf_camera": fit.get("camera"), "occlusion_fit": fit.get("occlusion")}
+
+
+def recolor(obs: dict, cameras, shift, sharpen=()) -> dict:
+    """Copia de obs con las imágenes de esas cámaras con el color de shift = (R, G, B, saturación) y después,
+    si se pide, el realce sharpen = (amount, sigma)."""
+    if not shift and not sharpen:
+        return obs
+    from splatsim.utils.data.color_augment import shift_image
+    from splatsim.utils.data.sharpness_augment import sharpen_image
+    out = dict(obs)
+    for cam in cameras:
+        img = shift_image(obs[cam], shift[:3], shift[3]) if shift else obs[cam]
+        out[cam] = sharpen_image(img, sharpen[0], sharpen[1]) if sharpen else img
+    return out
 
 
 def blank(obs: dict, cameras) -> dict:
@@ -228,13 +257,17 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
               reset: bool = True, measure_occlusion: bool = False, leaf: dict | None = None,
               stop_on_success: bool = False, success_extra_seconds: float = 0.0,
               blank_cameras: tuple[str, ...] = (), track_camera: str | None = None,
-              track_every: int = 5, variation: dict | None = None) -> dict:
+              track_every: int = 5, variation: dict | None = None,
+              color_shift: tuple[float, ...] = (), color_cameras: tuple[str, ...] = (),
+              sharpen: tuple[float, ...] = (), background: dict | None = None) -> dict:
     """apple_pos None: el tomate se deja donde está. Sin su posición en la observación (robot
     real) solo se cuentan los frames. leaf: {leaf_dir, target, key, seed} para place_trial_leaf.
     time_to_success: segundos desde el primer comando hasta que el error de agarre baja de
     SUCCESS_RADIUS (tiempo simulado en el sim, de reloj en el robot real); vacío si no llega.
     stop_on_success: corta el ensayo success_extra_seconds después de ese momento.
     blank_cameras: cámaras que la política recibe en negro.
+    color_shift, color_cameras: color (R, G, B, saturación) con que la política recibe esas cámaras.
+    background: {leaf_dir, key, seed, n_min, n_max} para set_background_leaves (necesita apple_pos).
     track_camera: mide la oclusión del tomate en esa cámara cada track_every pasos (track_summary).
     variation: draw_variation(): las cámaras base y el giro del tomate de este ensayo."""
     call(robot, "stop_recording")
@@ -247,6 +280,10 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
         robot.set_object_pose(APPLE_NAME, np.array(apple_pos), np.array(quat), use_gravity=False)
     reset_policy(agent)
     leaf_fit = call(robot, "place_trial_leaf", **leaf) if leaf is not None else None
+    if background is not None and apple_pos is not None:
+        if leaf is None:   # sin place_trial_leaf, las hojas de fondo del ensayo anterior siguen puestas
+            call(robot, "place_trial_leaf", leaf_dir=background["leaf_dir"], target=0.0, key=0)
+        call(robot, "set_background_leaves", tomato_xyz=[float(v) for v in apple_pos], **background)
     leaf_info = leaf_columns(leaf_fit, leaf["target"] if leaf else None)
     ik_before = dict(agent.ik_counts)
     latencies = getattr(agent, "chunk_latencies_ms", [])   # los agentes de prueba no lo tienen
@@ -282,7 +319,7 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
         track()
     while True:
         t0 = time.monotonic()
-        action = agent.act(blank(obs, blank_cameras))
+        action = agent.act(blank(recolor(obs, color_cameras, color_shift, sharpen), blank_cameras))
         robot.command_joint_state(action)
         obs = robot.get_observations()
         frames += 1
@@ -442,6 +479,14 @@ def main(args: Args) -> None:
     base_cameras = list(base_camera_poses())
     if args.blank_cameras:
         fields += ["blank_cameras"]
+    if args.color_shift and len(args.color_shift) != 4:
+        raise SystemExit("--color_shift lleva 4 valores: ganancia R, G, B y saturación")
+    if args.color_shift:
+        fields += ["color_shift"]
+    if args.sharpen and len(args.sharpen) != 2:
+        raise SystemExit("--sharpen lleva 2 valores: amount y sigma (px)")
+    if args.sharpen:
+        fields += ["sharpen"]
     unknown = set(args.blank_cameras) - set(policy_cameras(agent))
     if unknown:
         raise SystemExit(f"--blank_cameras: la política no usa {sorted(unknown)} (usa {policy_cameras(agent)})")
@@ -522,6 +567,10 @@ def main(args: Args) -> None:
                                 "waypoint_max_steps": args.waypoint_max_steps if args.waypoint_tolerance else None,
                                 "checkpoint": checkpoint, "run_name": run_name,
                                 "blank_cameras": list(args.blank_cameras),
+                                "color_shift": " ".join(f"{v:g}" for v in args.color_shift),
+                                "sharpen": " ".join(f"{v:g}" for v in args.sharpen),
+                                "background_leaf_dir": args.background_leaf_dir,
+                                "background_seed": args.background_seed if args.background_leaf_dir else None,
                                 "leaf_reference": "pregrasp" if pregrasp.get(pos_idx) else None,
                                 "leaf_pregrasp": args.leaf_pregrasp if pregrasp else None,
                                 "variation": variation,
@@ -532,6 +581,12 @@ def main(args: Args) -> None:
                                        stop_on_success=args.stop_on_success and not manual,
                                        success_extra_seconds=args.success_extra_seconds,
                                        blank_cameras=args.blank_cameras,
+                                       color_shift=args.color_shift, sharpen=args.sharpen,
+                                       background={"leaf_dir": args.background_leaf_dir,
+                                                   "key": pos_idx * 100 + trial, "seed": args.background_seed,
+                                                   "n_min": args.background_n[0], "n_max": args.background_n[1]}
+                                       if args.background_leaf_dir else None,
+                                       color_cameras=tuple(policy_cameras(agent)),
                                        track_camera=args.track_occlusion, track_every=args.track_every,
                                        variation=variation)
                     if manual:
