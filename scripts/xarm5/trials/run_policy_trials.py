@@ -205,6 +205,10 @@ def occlusion_columns(measured: dict) -> dict:
 
 TRACK_FILE = "occlusion_track.json"
 CLOSE_COMMAND = 0.5   # orden de la cortadora desde la que se cuenta como "cerrar" (las demos dan 0/1)
+# robot real: si la política ordena cerrar y la cortadora no pasa de STUCK_FRACTION en STUCK_SECONDS, la
+# cortadora no respondió (sin Recover, OpenRB desconectado, sin corriente): el ensayo no mide la política
+STUCK_SECONDS = 1.0
+STUCK_FRACTION = 0.05
 
 
 def track_columns(camera: str) -> list[str]:
@@ -271,6 +275,7 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
     # error del filo al punto de corte cuando la política ordena cerrar (orden >= CLOSE_COMMAND por primera
     # vez) y cuando la cortadora llega a CLOSED_FRACTION, el momento en que el simulador decide el corte
     cut_err_at_command = cut_err_at_closed = None
+    close_time, gripper_max = None, 0.0   # primera orden de cerrar y cuánto llegó a cerrar la cortadora
     clock = (lambda o: o["sim_time"]) if "sim_time" in obs else (lambda o: time.monotonic())
     start, time_to_success, stopped = clock(obs), None, False
 
@@ -311,12 +316,21 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
                 cut_err_at_command = cut_errors[-1] if cut_errors else 0.0
             if cut_err_at_closed is None and float(np.ravel(obs["gripper_position"])[0]) >= CLOSED_FRACTION:
                 cut_err_at_closed = cut_errors[-1] if cut_errors else 0.0
+        if close_time is None and float(action[-1]) >= CLOSE_COMMAND:
+            close_time = clock(obs) - start
+        if close_time is not None and "gripper_position" in obs:
+            gripper_max = max(gripper_max, float(np.ravel(obs["gripper_position"])[0]))
         if not obs["recording"]:   # el servidor cortó al llegar a trial_seconds
             break
 
     result = {"folder": folder, "frames": frames, "time_to_success": time_to_success,
               "stopped_on_success": int(stopped),
               **occlusion, **leaf_info}
+    # la política ordenó cerrar (s desde el inicio) y cuánto cerró la cortadora después (0-1)
+    result["close_command_s"] = None if close_time is None else round(close_time, 2)
+    result["gripper_max_after_close"] = None if close_time is None else round(gripper_max, 3)
+    result["gripper_stuck"] = int(close_time is not None and clock(obs) - start - close_time >= STUCK_SECONDS
+                                  and gripper_max < STUCK_FRACTION)
     if track_camera:
         result.update(track_summary(track_camera, samples, time_to_success))
         with open(os.path.join(folder, TRACK_FILE), "w") as f:
@@ -419,7 +433,8 @@ def main(args: Args) -> None:
     fields = ["pos_idx", "trial", "x", "y", "z", "folder", "frames", "final_dist", "min_dist",
               "final_grasp_err", "min_grasp_err", "manual_success", "grasp_point", "trial_seconds",
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
-              "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks"]
+              "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
+              "close_command_s", "gripper_max_after_close", "gripper_stuck"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -539,8 +554,13 @@ def main(args: Args) -> None:
                                        variation=variation)
                     if manual:
                         call(robot, "stop_recording")
-                        answer = ask_operator(robot, f"Trial {n}/{total} finished: result?",
-                                              ["Success", "Fail", "Discard"])
+                        question = f"Trial {n}/{total} finished: result?"
+                        if result["gripper_stuck"]:
+                            print("[Trials] AVISO: la política ordenó cerrar y la cortadora no se movió")
+                            question = (f"⚠ The policy commanded the cut at {result['close_command_s']:.1f} s "
+                                        "but the pruner did not move (Recover? OpenRB?). Discard unless the "
+                                        "trial should count. " + question)
+                        answer = ask_operator(robot, question, ["Success", "Fail", "Discard"])
                         if answer == "Discard":
                             print(f"[Trials] Descartado por el operador ({result['folder']})")
                             continue
