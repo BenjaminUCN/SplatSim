@@ -18,6 +18,7 @@ origen, el fps y las cámaras: con eso review_recordings.py superpone la trayect
 (~30 Hz) a la remuestreada.
 """
 import json
+import re
 import math
 import os
 import pickle
@@ -170,7 +171,9 @@ def episode_leaves(episode: Path) -> list[dict]:
     """Las hojas anotadas en el meta.json del episodio: la que le puso render_recordings.py --leaf_dir
     o la de B2 de plan_perception_episodes.py."""
     path = episode / "meta.json"
-    return json.loads(path.read_text()).get("occluders", []) if path.exists() else []
+    entries = json.loads(path.read_text()).get("occluders", []) if path.exists() else []
+    # el meta.json puede venir de otra máquina (p.ej. /home/usuario en lab2): la hoja, en el home de esta
+    return [{**e, "ply": re.sub(r"^/home/[^/]+/", "~/", e["ply"])} if "ply" in e else e for e in entries]
 
 
 def write_leaf_meta(path: Path, entries: list[dict], leaf_fit: dict) -> None:

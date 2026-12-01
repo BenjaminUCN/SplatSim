@@ -1139,3 +1139,205 @@ xarm5_realscan_v12:
   camera_image_size: [360, 640]
   camera_focal_px: 454.22
   wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
+
+tomato_real_tab3:
+  transformation:
+    matrix:
+    - [-0.028495, -0.043598, 0.077647, -0.008689]
+    - [-0.088467, 0.023173, -0.019454, -0.018734]
+    - [-0.010173, -0.079398, -0.048314, 0.186937]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.0418, -0.041, 0.0035]
+    - [0.0417, 0.0423, 0.1118]
+  ply_path: ~/data/output/tomato_real_tab3/point_cloud/iteration_30000/point_cloud.ply
+  peduncle:
+    bottom: [0.0, 0.0, 0.0754]
+    top: [0.0, 0.0, 0.0994]
+    cut: [0.0, 0.0, 0.0954]
+    radius: 0.0025
+    cut_range_mm: [17, 67]
+  urdf_path: ~/data/output/tomato_real_tab3/urdf/model.urdf
+xarm5_realscan_v1w100_tab3:
+  base_camera_poses:
+    base_left_rgb:
+      xyz: [-0.18, -0.19, 0.142]
+      rpy: [-1.562, 0.0, -4.958]
+    base_right_rgb:
+      xyz: [-0.18, 0.19, 0.142]
+      rpy: [-1.562, 0.0, -4.458]
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_trimmed
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.1624, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.03487]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.0
+  object_overrides: {plastic_apple: tomato_real_tab3}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.4]
+tomato_real_tab5:
+  transformation:
+    matrix:
+    - [-0.021843, 0.017675, -0.074161, 0.041121]
+    - [0.076187, 0.007863, -0.020566, -0.003897]
+    - [0.002769, -0.07691, -0.019146, 0.210526]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.0413, -0.0413, -0.0095]
+    - [0.0422, 0.0402, 0.1497]
+  ply_path: ~/data/output/tomato_real_tab5/point_cloud/iteration_30000/point_cloud.ply
+  peduncle:
+    bottom: [0.0, 0.0, 0.0634]
+    top: [0.0, 0.0, 0.1274]
+    cut: [0.0, 0.0, 0.0954]
+    radius: 0.0029
+    cut_range_mm: [17, 67]
+  urdf_path: ~/data/output/tomato_real_tab5/urdf/model.urdf
+# 1-dic: xarm5_realscan_v1w100 con tomato_real_tab5 (pedúnculo largo; corte alineado al de tomato_real_tab)
+xarm5_realscan_v1w100_tab5:
+  base_camera_poses:
+    base_left_rgb:
+      xyz: [-0.18, -0.19, 0.142]
+      rpy: [-1.562, 0.0, -4.958]
+    base_right_rgb:
+      xyz: [-0.18, 0.19, 0.142]
+      rpy: [-1.562, 0.0, -4.458]
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_trimmed
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.1624, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.03487]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.0
+  object_overrides: {plastic_apple: tomato_real_tab5}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.4]
+# 1-dic: copia exacta de xarm5_realscan_v1w100_m87 con tomato_real_tab3 (corte alineado al de tomato_real_tab)
+xarm5_realscan_v1w100_m87_tab3:
+  base_camera_poses:
+    base_left_rgb:
+      xyz: [-0.1536, -0.2003, 0.1366]
+      rpy: [-1.5678, 0.0284, 1.2177]
+    base_right_rgb:
+      xyz: [-0.1464, 0.1884, 0.1359]
+      rpy: [-1.554, -0.011, 1.9512]
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_m87
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.1624, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.03487]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.0
+  object_overrides: {plastic_apple: tomato_real_tab3}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.4]
+# 1-dic: copia exacta de xarm5_realscan_v1w100_m87 con tomato_real_tab5 (corte alineado al de tomato_real_tab)
+xarm5_realscan_v1w100_m87_tab5:
+  base_camera_poses:
+    base_left_rgb:
+      xyz: [-0.1536, -0.2003, 0.1366]
+      rpy: [-1.5678, 0.0284, 1.2177]
+    base_right_rgb:
+      xyz: [-0.1464, 0.1884, 0.1359]
+      rpy: [-1.554, -0.011, 1.9512]
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_m87
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.1624, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.03487]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.0
+  object_overrides: {plastic_apple: tomato_real_tab5}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.4]
