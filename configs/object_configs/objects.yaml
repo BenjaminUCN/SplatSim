@@ -1105,6 +1105,49 @@ xarm5_realscan_v1w100:
   camera_image_size: [360, 640]
   camera_focal_px: 454.22
   wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
+# 27-nov: v1w100 con la sala corrida hacia el robot y las cámaras base calibradas (docs: ~/data/experiments/261127_basecal).
+# El robot se movió ~9 cm hacia las plantas después del escaneo del 25-nov: la cámara base izquierda queda 15 cm delante del
+# centro del brazo (ChArUco 13-15, regla 15-16, CAD 18) pero a 24 cm según el splat. output_m87 = output_trimmed con las
+# gaussianas de la sala corridas +0.0874 m en x del mundo; sin cambio las del robot (caja aabb, mismo orden, mismas
+# etiquetas) y las de la plataforma (x > -0.36, |y| < 0.40, z < 0.20); quitadas 713 que entraban en la caja.
+# Cámaras base: PnP + profundidad contra el splat (5 y 3 fotos, sd < 7 mm) + el corrimiento; giro corregido para el punto
+# principal de cada D435 (el render lo centra). 20.6° / 21.6° hacia el centro, no 14.3°.
+xarm5_realscan_v1w100_m87:
+  base_camera_poses:
+    base_left_rgb: {xyz: [-0.1536, -0.2003, 0.1366], rpy: [-1.5678, 0.0284, 1.2177]}   # D435 944622074924
+    base_right_rgb: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.554, -0.011, 1.9512]}   # D435i 347622074027
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_m87
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.162400, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.034870]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.000000, 0.000000, 0.000000, 1.000000]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.00
+  object_overrides: {plastic_apple: tomato_real_tab}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
 # realscan videos 1+2 (25-nov) + muñeca x100; URDF _rs (26-nov). PEOR que v1w100: fondo doble y cortadora corrida, giro 1.1°
 xarm5_realscan_v12:
   urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
@@ -1136,6 +1179,122 @@ xarm5_realscan_v12:
   pruner_opening: b3
   splat_gripper_value: 1.00
   object_overrides: {plastic_apple: tomato_real_tab}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
+tomato_real_tab_hd:   # 29-nov: el mismo tomate, splat a resolución completa (-r 1, densificación 1e-4); mismo marco y colisión
+  transformation:
+    matrix:
+    - [-0.074807, 0.006208, -0.043246, 0.009076]
+    - [0.029685, 0.07014, -0.04128, 0.033905]
+    - [0.032056, -0.050465, -0.062694, 0.259083]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.0415, -0.0412, -0.0078]
+    - [0.0795, 0.04, 0.1862]
+  ply_path: ~/data/output/tomato_real_tab_hd/point_cloud/iteration_30000/point_cloud.ply
+  peduncle:
+    bottom: [0.0, 0.0, 0.0674]
+    top: [0.0, 0.0, 0.1014]
+    cut: [0.0, 0.0, 0.0954]
+    radius: 0.0029
+    cut_range_mm: [17, 67]
+  # la oclusión (hojas, measure_occlusion) se mide sobre el fruto y el tallo, hasta peduncle.top: sin la
+  # rama, que deja el tomate siempre cortado por el borde de wrist_rgb (24-nov)
+  occlusion_max_z: 0.1014
+  urdf_path: ~/data/output/tomato_real_tab/urdf/model.urdf
+xarm5_realscan_v1w100_m87_hd:   # m87 con tomato_real_tab_hd (29-nov)
+  base_camera_poses:
+    base_left_rgb: {xyz: [-0.1536, -0.2003, 0.1366], rpy: [-1.5678, 0.0284, 1.2177]}   # D435 944622074924
+    base_right_rgb: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.554, -0.011, 1.9512]}   # D435i 347622074027
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_m87
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.162400, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.034870]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.000000, 0.000000, 0.000000, 1.000000]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.00
+  object_overrides: {plastic_apple: tomato_real_tab_hd}
+  camera_image_size: [360, 640]
+  camera_focal_px: 454.22
+  wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
+tomato_real_tab_tex:   # 30-nov: fruto = visual hull texturizado con las fotos (texture_tomato.py) + tallo del splat; mismo marco y colisión
+  transformation:
+    matrix:
+    - [-0.074807, 0.006208, -0.043246, 0.009076]
+    - [0.029685, 0.07014, -0.04128, 0.033905]
+    - [0.032056, -0.050465, -0.062694, 0.259083]
+    - [0.0, 0.0, 0.0, 1.0]
+  aabb:
+    bounding_box:
+    - [-0.0415, -0.0412, -0.0078]
+    - [0.0795, 0.04, 0.1862]
+  ply_path: ~/data/output/tomato_real_tab_tex/point_cloud/iteration_30000/point_cloud.ply
+  peduncle:
+    bottom: [0.0, 0.0, 0.0674]
+    top: [0.0, 0.0, 0.1014]
+    cut: [0.0, 0.0, 0.0954]
+    radius: 0.0029
+    cut_range_mm: [17, 67]
+  # la oclusión (hojas, measure_occlusion) se mide sobre el fruto y el tallo, hasta peduncle.top: sin la
+  # rama, que deja el tomate siempre cortado por el borde de wrist_rgb (24-nov)
+  occlusion_max_z: 0.1014
+  urdf_path: ~/data/output/tomato_real_tab/urdf/model.urdf
+xarm5_realscan_v1w100_m87_tex:   # m87 con tomato_real_tab_tex (30-nov)
+  base_camera_poses:
+    base_left_rgb: {xyz: [-0.1536, -0.2003, 0.1366], rpy: [-1.5678, 0.0284, 1.2177]}   # D435 944622074924
+    base_right_rgb: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.554, -0.011, 1.9512]}   # D435i 347622074027
+  urdf_path: [~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf]
+  base_position:
+  - [0, 0, 0]
+  wrist_camera_link_name: wrist_camera_link
+  joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  splat_joint_states:
+  - [0.0, 0.0, -0.4886, -0.5235, -0.2858, 0.0, 0.0]
+  source_path: ~/data/Colmaps/scene_vid1_simwrist100
+  model_path: ~/data/Colmaps/scene_vid1_simwrist100/output_m87
+  transformation:
+    matrix:
+    - [-0.037556, -0.030867, -0.162400, -0.103445]
+    - [0.165002, 0.003132, -0.038752, 0.034870]
+    - [0.010056, -0.166657, 0.029351, 0.469325]
+    - [0.000000, 0.000000, 0.000000, 1.000000]
+  aabb:
+    bounding_box:
+    - [-0.5298, -0.1188, -0.0]
+    - [0.2503, 0.0863, 0.6077]
+    urdf_bbox_adjustment:
+    - [0.0, 0.1]
+    - [0.0, 0.0]
+    - [0.0, 0.0]
+  use_gripper: true
+  gripper: hand_held_xl330
+  pruner_opening: b3
+  splat_gripper_value: 1.00
+  object_overrides: {plastic_apple: tomato_real_tab_tex}
   camera_image_size: [360, 640]
   camera_focal_px: 454.22
   wrist_camera_principal_px: [320.46, 173.40]   # D415 invertida
