@@ -43,6 +43,7 @@ from lerobot.transforms import (
 from lerobot.utils.feature_utils import dataset_to_policy_features
 
 from splatsim.policies.flow_matching import OBJECTIVES, use_flow
+from splatsim.policies.mirror_encoder import untied_copy, use_mirror
 from splatsim.utils.data.action_space import action_space_of
 from splatsim.utils.data.relative_actions import to_relative
 from splatsim.utils.render.camera_setup import arrangement_cameras
@@ -110,6 +111,9 @@ class TrainConfig:
     # una muestra sin ninguna cámara
     camera_dropout: tuple[str, ...] = ()
     camera_dropout_p: float = 0.3
+    # encoder compartido en espejo (splatsim/policies/mirror_encoder.py): (izquierda, derecha), p. ej.
+    # base_left_rgb base_right_rgb. La derecha usa el encoder de la izquierda con la imagen volteada
+    mirror_cameras: tuple[str, ...] = ()
     # acciones relativas al estado del último paso observado (pose: pos y euler; joints: las 5
     # articulaciones; el gripper queda absoluto). Ver splatsim/utils/data/relative_actions.py
     relative_actions: bool = False
@@ -650,6 +654,11 @@ def main(cfg: TrainConfig):
         raise SystemExit(f"objective debe ser uno de {OBJECTIVES}")
     if cfg.objective == "flow":
         print(f"Política de flujo: {use_flow(policy, cfg.flow_steps)} pasos de Euler al muestrear")
+    if cfg.mirror_cameras:
+        if cfg.init_from:
+            raise SystemExit("mirror_cameras con init_from no está soportado")
+        use_mirror(policy, cfg.mirror_cameras)
+        print(f"Encoder en espejo: {cfg.mirror_cameras[1]} usa el de {cfg.mirror_cameras[0]} con la imagen volteada")
     if cfg.init_from:
         check_init_from(Path(cfg.init_from), policy_cfg)
         load_init_from(policy, Path(cfg.init_from))
@@ -819,7 +828,7 @@ def main(cfg: TrainConfig):
 
                 print(f"Saving checkpoint to {checkpoint_dir}")
 
-                (ema.model if ema else policy).save_pretrained(checkpoint_dir / "policy")
+                untied_copy(ema.model if ema else policy).save_pretrained(checkpoint_dir / "policy")
                 preprocessor.save_pretrained(checkpoint_dir / "preprocessor")
                 postprocessor.save_pretrained(checkpoint_dir / "postprocessor")
                 if run is not None:
@@ -839,7 +848,7 @@ def main(cfg: TrainConfig):
 
     # Save the policy checkpoint, alongside the pre/post processors
     final = ema.model if ema else policy      # con EMA se guarda y se evalúa el modelo promediado
-    final.save_pretrained(output_directory)
+    untied_copy(final).save_pretrained(output_directory)
     preprocessor.save_pretrained(output_directory)
     postprocessor.save_pretrained(output_directory)
     if resume_path.exists():
