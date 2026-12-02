@@ -23,7 +23,9 @@ corte), time_to_cut, y peduncle_cut / peduncle_held al final. Éxito del corte: 
 Robot real (launch_nodes.py --robot xarm5): no hay posición del tomate, así que los ensayos se
 hacen con el operador, por el panel: antes de cada uno pide poner el tomate en la posición de la
 grilla (Start / Skip / Stop trials) y al final marcar el resultado (Success / Fail / Discard), que
-queda en la columna manual_success (Discard no escribe fila). La duración es de reloj.
+queda en la columna manual_success (Discard no escribe fila y repite el ensayo, para completar
+trials_per_position por posición). Al apretar Start el brazo vuelve a home y la cortadora se abre, antes
+de la primera observación de la política. La duración es de reloj.
 """
 import time
 import csv
@@ -226,6 +228,29 @@ def track_summary(camera: str, samples: list[tuple[float, float | None]],
     cols = track_columns(camera)
     return {cols[0]: mean(seen), cols[1]: max(seen) if seen else None, cols[2]: mean(pre),
             cols[3]: round(len(seen) / len(samples), 2) if samples else None}
+
+
+PRUNER_OPEN_FRACTION = 0.05   # robot real: cortadora abierta bajo esto antes de partir un ensayo
+PRUNER_OPEN_SECONDS = 12.0     # de cerrada a abierta tarda ~5 s (profile_velocity 120)
+
+
+def open_pruner(robot) -> bool:
+    """Abre la cortadora con el brazo en home (reset_joint_command de la observación) y espera a que
+    abra. False si no abrió en PRUNER_OPEN_SECONDS o si el servidor no tiene home_joints."""
+    command = robot.get_observations().get("reset_joint_command")
+    if command is None:
+        print("[Trials] AVISO: sin home_joints en el servidor; no se abre la cortadora")
+        return False
+    robot.command_joint_state(np.asarray(command, dtype=float))
+    deadline = time.monotonic() + PRUNER_OPEN_SECONDS
+    while True:
+        gripper = float(np.ravel(robot.get_observations()["gripper_position"])[0])
+        if gripper < PRUNER_OPEN_FRACTION:
+            return True
+        if time.monotonic() > deadline:
+            print(f"[Trials] AVISO: la cortadora no abrió (posición {gripper:.2f})")
+            return False
+        time.sleep(0.2)
 
 
 def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_point,
@@ -492,7 +517,7 @@ def main(args: Args) -> None:
     with open(os.path.join(root, "trials.csv"), "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
-        n = 0
+        done = 0     # ensayos terminados o saltados (los descartados se repiten)
         stop = False
         try:
             for pos_idx, target in ((p, t) for p in positions for t in targets):
@@ -502,8 +527,9 @@ def main(args: Args) -> None:
                                                     "key": pos_idx, "seed": args.leaf_seed}
                 if leaf is not None and args.leaf_camera:
                     leaf.update(cameras=[args.leaf_camera], reference_q=pregrasp.get(pos_idx))
-                for trial in range(args.trials_per_position):
-                    n += 1
+                trial = 0
+                while trial < args.trials_per_position:
+                    n = done + 1
                     variation = (draw_variation(pos_idx * 100 + trial, list(base_cameras), ranges, args.variation_seed)
                                  if ranges else None)
                     where = "actual" if args.here else ""
@@ -524,7 +550,20 @@ def main(args: Args) -> None:
                             break
                         if answer == "Skip":
                             print("[Trials] Saltado por el operador")
+                            trial, done = trial + 1, done + 1
                             continue
+                        # el operador pudo mover el brazo o la cortadora mientras ponía el tomate: home y
+                        # cortadora abierta antes de que la política reciba la primera observación
+                        call(robot, "reset_robot")
+                        if not open_pruner(robot):
+                            answer = ask_operator(robot, "The pruner did not open (Recover? OpenRB?). Fix it, "
+                                                  "then Start, or Stop trials", ["Start", "Stop trials"])
+                            if answer == "Stop trials":
+                                stop = True
+                                break
+                            call(robot, "reset_robot")
+                            if not open_pruner(robot):
+                                print("[Trials] AVISO: la cortadora sigue sin abrir; el ensayo parte igual")
                     metadata = {"pos_idx": pos_idx, "trial": trial, "apple_position": apple_pos,
                                 "trial_seconds": args.trial_seconds, "manual": manual,
                                 "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else None,
@@ -562,7 +601,8 @@ def main(args: Args) -> None:
                                         "trial should count. " + question)
                         answer = ask_operator(robot, question, ["Success", "Fail", "Discard"])
                         if answer == "Discard":
-                            print(f"[Trials] Descartado por el operador ({result['folder']})")
+                            print(f"[Trials] Descartado por el operador ({result['folder']}); "
+                                  "se repite el ensayo")
                             continue
                         result["manual_success"] = int(answer == "Success")
                     row = {"pos_idx": pos_idx, "trial": trial, **result, "grasp_point": point_text,
@@ -593,6 +633,7 @@ def main(args: Args) -> None:
                                    else f", éxito a los {result['time_to_success']:.1f} s")
                         print(f"[Trials] {result['frames']} frames, error de agarre final "
                               f"{result['final_grasp_err']:.3f} m, mín {result['min_grasp_err']:.3f} m{reached}")
+                    trial, done = trial + 1, done + 1
                 if stop:
                     print("[Trials] Detenido por el operador")
                     break
