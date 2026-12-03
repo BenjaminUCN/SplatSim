@@ -77,6 +77,8 @@ class XArm5RealServer(OperatorMixin):
         # piso de seguridad: no acepta objetivos con la brida (link_eef) bajo esta altura (m, desde la
         # base del brazo); None = sin piso. La cinemática sale del URDF del panel
         self.min_flange_z = min_flange_z
+        # el panel lo apaga solo mientras GELLO maneja el brazo y "Safety floor" está desmarcado
+        self.floor_enabled = True
         self._flange_fk = _FlangeHeight(urdf_path) if min_flange_z is not None else None
         self._floor_warned = 0.0
         self.reset_speed = reset_speed
@@ -114,7 +116,7 @@ class XArm5RealServer(OperatorMixin):
     def _apply_floor(self, joint_state: np.ndarray) -> np.ndarray:
         """Si el objetivo baja la brida de min_flange_z, el brazo se queda en el último objetivo
         aceptado (o donde está); la pinza sí recibe la orden nueva."""
-        if self._flange_fk is None:
+        if self._flange_fk is None or not self.floor_enabled:
             return joint_state
         z = self._flange_fk(joint_state[:5])
         if z >= self.min_flange_z:

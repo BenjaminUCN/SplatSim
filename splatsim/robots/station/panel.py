@@ -35,7 +35,8 @@ import viser
 import yaml
 
 from splatsim.robots.joint_controller import MODES
-from splatsim.utils.scene.apple_grid import load_grid
+from splatsim.utils.scene.apple_grid import (APPLE_GRID_PATH, EVAL_GRID_PATH, load_grid,
+                                             load_random_range, load_random_shape, sample_hemisphere)
 from splatsim.utils.render.camera_setup import load_camera_setup
 from splatsim.utils.data.registry import (
     dataset_source_for_checkpoint,
@@ -57,6 +58,7 @@ PREVIEW_PERIOD = 0.5   # s entre vistas previas (en el sim cuesta un render del 
 URDF_PERIOD = 0.05     # s entre actualizaciones del URDF en la escena 3D
 PREVIEW_DEFAULT = ("base_rgb", "wrist_rgb")  # vistas activas al abrir el panel
 PREVIEW_BASE_FALLBACK = "base_left_rgb"     # si no hay base_rgb (real con 3 cámaras), se muestra esta
+TARGET_GRIDS = (APPLE_GRID_PATH, EVAL_GRID_PATH)  # grillas que el panel real puede proyectar
 TARGET_CAMERA = "wrist_rgb"                 # cámara que se activa con la grilla del tomate (robot real)
 PREVIEW_H, PREVIEW_W = 240, 320              # tamaño de las vistas (la mitad de la imagen)
 PREVIEW_PANEL_WIDTH = 360
@@ -125,6 +127,7 @@ class StationPanel:
             self._build_gripper_gui()
             self._build_policy_gui()
             self._build_gello_gui()
+            self._build_target_gui()
             self._build_recording_gui()
             self._build_replay_gui()
         self._build_tabs(tabs)
@@ -179,6 +182,13 @@ class StationPanel:
                 "Camera windows", bool(self._gello_cfg.get("camera_windows", True)),
                 hint="cv2 windows with base_rgb / wrist_rgb on the client's screen; the Cameras "
                      "window of this panel shows them anyway")
+            self._gello_floor = None
+            if getattr(self.s, "min_flange_z", None) is not None:   # robot real con piso de seguridad
+                self._gello_floor = self.v.gui.add_checkbox(
+                    "Safety floor", True,
+                    hint=f"Unchecked: while GELLO drives the arm, the flange may go below "
+                         f"min_flange_z ({self.s.min_flange_z * 100:.0f} cm, configs/xarm5_real.yaml). "
+                         "Policies and trials always have it")
             start = self.v.gui.add_button("Start GELLO", color="green")
             stop = self.v.gui.add_button("Stop")
             refresh = self.v.gui.add_button("Refresh ports")
@@ -241,6 +251,17 @@ class StationPanel:
         self._start_client(cmd, "GELLO", trials=False)
         self._update_gello_status()
 
+    def _update_floor(self):
+        """Piso de seguridad del robot real: apagado solo mientras GELLO corre con la casilla
+        desmarcada; se vuelve a encender al detener GELLO o al marcarla."""
+        if self._gello_floor is None:
+            return
+        gello = self._policy_proc is not None and self._policy_label == "GELLO"
+        enabled = not (gello and not self._gello_floor.value)
+        if enabled != self.s.floor_enabled:
+            self.s.floor_enabled = enabled
+            print(f"[Panel] Piso de seguridad {'activo' if enabled else 'DESACTIVADO mientras maneja GELLO'}")
+
     def _update_gello_status(self):
         """Estado del GELLO (corriendo / detenido / terminó con error) más los avisos de puerto."""
         proc, label = self._policy_proc, self._policy_label
@@ -256,7 +277,9 @@ class StationPanel:
                      f"**Exited with code {code}**: see the server terminal (is GELLO powered?)")
         else:
             state = "Not running"
-        self._gello_status.content = "  \n".join(t for t in (state, self._gello_note) if t)
+        floor = (f"⚠ **Safety floor off**: the flange can go below {self.s.min_flange_z * 100:.0f} cm"
+                 if self._gello_floor is not None and not self.s.floor_enabled else "")
+        self._gello_status.content = "  \n".join(t for t in (state, floor, self._gello_note) if t)
 
     # ── USB en WSL (usbipd) ──────────────────────────────────────────────────
     def _build_usb_gui(self):
@@ -1052,6 +1075,113 @@ class StationPanel:
             for name, check in checks.items():
                 check.value = name in selected
 
+    # ── tomate a mano (robot real) ───────────────────────────────────────────
+    def _build_target_gui(self):
+        """Robot real: dónde poner el tomate para demostraciones con GELLO. Proyecta una grilla en las
+        vistas de cámara y marca una posición, de la grilla o aleatoria en el rango de "Random
+        Position" del sim (configs/apple_grid.yaml); las grabaciones que empiezan después la guardan
+        en su meta.json. Durante los ensayos manda la grilla de run_policy_trials.py."""
+        self._target_show = None
+        if not getattr(self.s, "camera_intrinsics", None) or not hasattr(self.s, "recorder"):
+            return                       # el sim pone el tomate él mismo (pestaña Scene)
+        self._target_grid, self._target_index, self._target, self._target_source = [], None, None, None
+        self._target_was_recording = False
+        with self.v.gui.add_folder("Tomato target", expand_by_default=False):
+            self._target_show = self.v.gui.add_checkbox(
+                "Show on cameras", False,
+                hint="Draws the grid (white dots) and the target (magenta circle) on the camera views")
+            self._target_grid_file = self.v.gui.add_dropdown("Grid", list(TARGET_GRIDS),
+                                                             initial_value=EVAL_GRID_PATH)
+            self._target_pick = self.v.gui.add_dropdown("Position", ["none"])
+            rand = self.v.gui.add_button("Random Position",
+                                         hint="A point in the random range of configs/apple_grid.yaml, "
+                                              "as Random Position in the sim")
+            self._target_auto = self.v.gui.add_checkbox(
+                "New random after recording", True,
+                hint="When a recording stops with a random target, draws the next one")
+            self._target_info = self.v.gui.add_markdown("")
+        self._on_user(self._target_show, lambda h: self._show_target_views(h.value))
+        self._on_user(self._target_grid_file, lambda h: self._load_target_grid(h.value))
+        self._on_user(self._target_pick, lambda h: self._pick_target(h.value))
+        self._on_click(rand, self._random_target)
+        self._load_target_grid(self._target_grid_file.value)
+
+    def _show_target_views(self, show: bool):
+        """Activa las vistas donde se puede dibujar la grilla (cámaras con intrínsecos)."""
+        if not show:
+            return
+        for name in self.s.camera_intrinsics:
+            if name in self._previews:
+                self._previews[name][0].value = True
+                self._previews[name][1].visible = True
+
+    def _load_target_grid(self, path: str):
+        self._target_grid = [tuple(float(v) for v in p) for p in load_grid(path)]
+        self._target_pick.options = ["none", *(f"#{i}" for i in range(len(self._target_grid)))]
+        if self._target_source == "grid":
+            self._set_target(None, None, None)
+        self._target_pick.value = "none"
+        self._show_target_info()
+
+    def _pick_target(self, value: str):
+        if value == "none":
+            if self._target_source == "grid":
+                self._set_target(None, None, None)
+            return
+        i = int(value[1:])
+        self._set_target(self._target_grid[i], i, "grid")
+
+    def _random_target(self):
+        """Como AppleController.random_position del sim, con el rango guardado al momento."""
+        from splatsim.robots.xarm.config import APPLE_HEMISPHERE, APPLE_RANGE
+
+        try:
+            shape, hemisphere = load_random_shape(APPLE_HEMISPHERE)
+            if shape == "hemisphere":
+                p = sample_hemisphere(hemisphere)
+            else:
+                rng = load_random_range(APPLE_RANGE)
+                p = [float(np.random.uniform(*rng[a])) for a in "xyz"]
+        except ValueError as e:
+            self._target_info.content = f"**Random Position**: {e}"
+            return
+        self._target_pick.value = "none"
+        self._set_target(tuple(round(v, 4) for v in p), None, "random")
+        if not self._target_show.value:
+            self._target_show.value = True
+            self._show_target_views(True)
+
+    def _set_target(self, target, index, source):
+        self._target, self._target_index, self._target_source = target, index, source
+        rec = self.s.recorder
+        if target is None:
+            rec.default_metadata = None
+        else:
+            meta = {"tomato_target": list(target), "tomato_target_source": source}
+            if source == "grid":
+                meta.update(grid_path=self._target_grid_file.value, pos_idx=index)
+            rec.default_metadata = meta
+        self._show_target_info()
+
+    def _show_target_info(self):
+        if self._target is None:
+            text = f"{len(self._target_grid)} positions in the grid, no target"
+        else:
+            where = f"#{self._target_index}" if self._target_source == "grid" else "random"
+            text = (f"Target ({where}): x {self._target[0]:.3f}, y {self._target[1]:.3f}, "
+                    f"z {self._target[2]:.3f} m  \nsaved in meta.json of the next recordings")
+        self._target_info.content = text
+
+    def _update_target(self):
+        """Tras una grabación con objetivo aleatorio, sortea el siguiente (si está marcado)."""
+        if self._target_show is None:
+            return
+        recording = self.s.recorder.active
+        if (self._target_was_recording and not recording and self._target_source == "random"
+                and self._target_auto.value):
+            self._random_target()
+        self._target_was_recording = recording
+
     def _update_preview(self):
         names = [name for name, (show, _) in self._previews.items() if show.value]
         if not names:
@@ -1064,7 +1194,11 @@ class StationPanel:
     def _draw_target(self, name, img):
         """La imagen con la grilla del tomate y la posición pedida, mientras el operador la pone."""
         op = getattr(self.s, "operator", None)
-        if op is None or op.text is None or (op.grid is None and op.target is None):
+        if op is not None and op.text is not None and (op.grid is not None or op.target is not None):
+            grid, target_index, target = op.grid, op.target_index, op.target
+        elif getattr(self, "_target_show", None) is not None and self._target_show.value:
+            grid, target_index, target = self._target_grid, self._target_index, self._target
+        else:
             return img
         if name not in self._projectors:
             self._projectors[name] = self._make_projector(name)
@@ -1074,8 +1208,7 @@ class StationPanel:
         try:
             from splatsim.robots.station.target_overlay import draw_grid
 
-            return draw_grid(img, projector, self.s.urdf_joint_positions(), op.grid,
-                             op.target_index, op.target)
+            return draw_grid(img, projector, self.s.urdf_joint_positions(), grid, target_index, target)
         except Exception as e:   # la vista sigue aunque falle el dibujo
             print(f"[Panel] No se pudo dibujar la grilla en {name}: {e}")
             self._projectors[name] = False
@@ -1160,10 +1293,12 @@ class StationPanel:
             self._gripper_status.content = self.s.external_gripper.status_text()
         self._poll_policy()
         self._update_gello_status()
+        self._update_floor()
         self._update_replay_status()
         if self._mode.value != self.s.control_mode:   # cambiado por un cliente (p.ej. el replay)
             self._mode.value = self.s.control_mode
         self._update_operator()
+        self._update_target()
         rec = self.s.recorder
         self._rec_status.content = (
             f"**● Recording** — {rec._length} frames in `{rec._folder}`" if rec.active
