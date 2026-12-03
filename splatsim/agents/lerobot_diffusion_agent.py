@@ -29,6 +29,8 @@ IK_ORIENTATION_MODES = ("off", "hybrid")
 IK_HYBRID_MAX_POS_ERR = 0.01   # m
 CLOSE_COMMAND = 0.5   # orden de la pinza desde la que cuenta como "cerrar" (las demos dan 0/1)
 EE_LINK_INDEX = 6
+LOWER_TOLERANCE = 0.003   # rad (norma de 5): lower_before_cut_mm da por llegado el brazo a esto del final
+LOWER_MAX_WAIT = 30       # pasos de control que espera esa llegada antes de cerrar igual
 
 
 def checkpoint_relative_actions(checkpoint: str) -> bool:
@@ -129,6 +131,11 @@ class LeRobotDiffusionAgent:
             probabilidad de que cerrar corte llega a detector_threshold en detector_consecutive pasos seguidos,
             manda cerrar con el brazo quieto donde está (con hold_while_closing). La política igual puede cerrar
             antes por su cuenta: cierra lo que ocurra primero. Usa solo la imagen, como en el robot real.
+        lower_before_cut_mm: con hold_while_closing, al detenerse para cortar baja la herramienta estos mm
+            en z del mundo, en línea recta y con la orientación fija (IK de las 5 articulaciones,
+            splatsim/utils/geometry/tool_line.py), a lower_speed_mm_s, con la cortadora abierta; espera a
+            que el brazo llegue y recién entonces cierra. 0 = la secuencia de siempre. Si la recta no
+            tiene IK, cierra donde se detuvo. Cada bajada queda en lower_log.
     """
 
     def __init__(
@@ -149,6 +156,8 @@ class LeRobotDiffusionAgent:
         close_detector: str | None = None,
         detector_threshold: float = 0.9,
         detector_consecutive: int = 2,
+        lower_before_cut_mm: float = 0.0,
+        lower_speed_mm_s: float = 10.0,
     ):
         """checkpoint: carpeta del modelo o repo del Hub (None -> DEFAULT_CHECKPOINT).
         dataset_root: dataset con que se entrenó, carpeta o repo del Hub; None -> se busca en
@@ -173,6 +182,14 @@ class LeRobotDiffusionAgent:
             from splatsim.agents.close_detector import CloseDetector
             self.close_detector = CloseDetector(close_detector, detector_threshold, detector_consecutive, device)
         self.detector_fires = 0                        # veces que cerró el detector
+        if lower_before_cut_mm < 0 or lower_speed_mm_s <= 0:
+            raise ValueError("lower_before_cut_mm >= 0 y lower_speed_mm_s > 0")
+        self.lower_before_cut_mm = lower_before_cut_mm
+        self.lower_speed_mm_s = lower_speed_mm_s
+        self._lower_plan: list[np.ndarray] | None = None   # bajada en curso (articulaciones por paso)
+        self._lower_i = 0
+        self._lower_wait = 0
+        self.lower_log: list[dict] = []                    # una entrada por bajada (ver _start_lowering)
         self.waypoint_counts = {"reached": 0, "timeout": 0}   # acciones que terminaron así
         self._held = 0                                         # pasos que lleva la acción actual
         self._last_joints: np.ndarray | None = None            # último comando articular (5)
@@ -450,6 +467,7 @@ class LeRobotDiffusionAgent:
         self._held = 0
         self._last_joints = None
         self._hold_joints = None
+        self._lower_plan = None
         self._latched = False
         if self.close_detector is not None:
             self.close_detector.reset()
@@ -502,13 +520,68 @@ class LeRobotDiffusionAgent:
             self._latched = True
         return 1.0 if self._latched else gripper
 
+    def _flange_pose(self, q) -> np.ndarray:
+        """4x4 de la brida (EE_LINK_INDEX) del robot de IK con las articulaciones q (5)."""
+        for i in range(1, 6):
+            p.resetJointState(self.dummy_robot, i, float(q[i - 1]))
+        state = p.getLinkState(self.dummy_robot, EE_LINK_INDEX, computeForwardKinematics=True)
+        T = np.eye(4)
+        T[:3, :3] = np.array(p.getMatrixFromQuaternion(state[5])).reshape(3, 3)
+        T[:3, 3] = state[4]
+        return T
+
+    def _start_lowering(self, obs: dict, hold: np.ndarray) -> None:
+        """lower_before_cut_mm: planea la recta hacia abajo desde donde se detuvo (el comando)."""
+        from splatsim.utils.geometry.tool_line import straight_line
+        hz = float(np.ravel(obs.get("control_hz", 10))[0])
+        step = self.lower_speed_mm_s / 1000.0 / hz
+        actual = np.asarray(obs["joint_positions"][:hold.size], dtype=float)
+        plan = straight_line(self._flange_pose, hold, (0.0, 0.0, -self.lower_before_cut_mm / 1000.0), step)
+        for i in range(1, 6):            # el robot de IK vuelve a la observación
+            p.resetJointState(self.dummy_robot, i, float(actual[i - 1]))
+        self.lower_log.append({"mm": self.lower_before_cut_mm, "ok": plan is not None,
+                               "stop_command": hold.round(5).tolist(), "stop_actual": actual.round(5).tolist(),
+                               "end_command": None if plan is None else plan[-1].round(5).tolist(),
+                               "end_actual": None, "flange_dz_mm": None, "wait_steps": 0})
+        if plan is None:
+            print(f"[LeRobotDiffusionAgent] Sin IK para bajar {self.lower_before_cut_mm} mm: corta donde se detuvo")
+            return
+        self._lower_plan, self._lower_i, self._lower_wait = plan, 0, 0
+        print(f"[LeRobotDiffusionAgent] Bajando {self.lower_before_cut_mm} mm antes de cortar ({len(plan)} pasos)")
+
+    def _lowering(self, obs: dict) -> np.ndarray | None:
+        """El comando de este paso mientras baja; None cuando ya llegó (y queda en lower_log)."""
+        plan = self._lower_plan
+        if self._lower_i < len(plan):
+            self._lower_i += 1
+            return plan[self._lower_i - 1].copy()
+        actual = np.asarray(obs["joint_positions"][:plan[-1].size], dtype=float)
+        if np.linalg.norm(actual - plan[-1]) > LOWER_TOLERANCE and self._lower_wait < LOWER_MAX_WAIT:
+            self._lower_wait += 1
+            return plan[-1].copy()
+        log = self.lower_log[-1]
+        start = self._flange_pose(log["stop_command"])[:3, 3]   # la recta parte del comando de detención
+        end = self._flange_pose(actual)[:3, 3]
+        for i in range(1, 6):
+            p.resetJointState(self.dummy_robot, i, float(actual[i - 1]))
+        log.update(end_actual=actual.round(5).tolist(), wait_steps=self._lower_wait,
+                   flange_dz_mm=round(float(end[2] - start[2]) * 1000, 2))
+        self._hold_joints, self._lower_plan = plan[-1].copy(), None
+        return None
+
     def _hold_for_closing(self, obs: dict, joints: np.ndarray, gripper: float) -> tuple[np.ndarray, float]:
         """hold_while_closing: el comando del brazo y de la pinza en este paso."""
         closed = self._gripper_closed(obs, joints.size)
         if self._hold_joints is None and gripper >= CLOSE_COMMAND and closed < CLOSED_FRACTION:
             self._hold_joints = np.array(joints, dtype=float)
             self.hold_count += 1
+            if getattr(self, "lower_before_cut_mm", 0) > 0:
+                self._start_lowering(obs, self._hold_joints)
         if self._hold_joints is not None:
+            if getattr(self, "_lower_plan", None) is not None:
+                lowering = self._lowering(obs)
+                if lowering is not None:
+                    return lowering, 0.0       # abierta mientras baja
             if closed < CLOSED_FRACTION:
                 return self._hold_joints.copy(), 1.0
             self._hold_joints = None   # ya cerró: la política sigue

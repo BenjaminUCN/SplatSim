@@ -26,7 +26,7 @@ class _FlangeHeight:
         import os
         import yourdfpy
         if not urdf_path or not os.path.exists(os.path.expanduser(urdf_path)):
-            raise SystemExit(f"min_flange_z necesita el URDF del brazo (urdf en configs/xarm5_real.yaml): {urdf_path}")
+            raise SystemExit(f"min_flange_z / elbow_floor necesitan el URDF del brazo (urdf en configs/xarm5_real.yaml): {urdf_path}")
         self.urdf = yourdfpy.URDF.load(os.path.expanduser(urdf_path), load_meshes=False,
                                        build_collision_scene_graph=False, load_collision_meshes=False)
         self.names = list(self.urdf.actuated_joint_names)
@@ -34,9 +34,13 @@ class _FlangeHeight:
         self.idx = [self.names.index(f"joint{i + 1}") for i in range(5)]
 
     def __call__(self, q) -> float:
+        return float(self.points(q)[0][2])
+
+    def points(self, q) -> tuple[np.ndarray, np.ndarray]:
+        """(brida link_eef, codo = origen de link3) en xyz del URDF (el mundo del sim: plantas en -x)."""
         self.cfg[self.idx] = np.asarray(q, dtype=float)[:5]
         self.urdf.update_cfg(self.cfg)
-        return float(self.urdf.get_transform("link_eef")[2, 3])
+        return self.urdf.get_transform("link_eef")[:3, 3].copy(), self.urdf.get_transform("link3")[:3, 3].copy()
 
 
 LOOP_HZ = 100            # vueltas por segundo del lazo del servidor (panel, teclado)
@@ -52,13 +56,14 @@ def _min_jerk(tau: float) -> float:
 
 class XArm5RealServer(OperatorMixin):
     REMOTE_METHODS = ("reset_robot", "start_recording", "stop_recording", "set_control_mode",
-                      "operator_prompt", "operator_answer")
+                      "operator_prompt", "operator_answer", "arm_status", "safety_floor_lease")
 
     def __init__(self, robot, cameras: dict, port: int = 6001, host: str = "127.0.0.1",
                  control_hz: int = 30, panel_port: int | None = 8080,
                  home_joints=None, reset_speed: float = 0.3,
                  path: str = "~/data/bc_data/real", max_record_seconds: float = 120,
                  urdf_path: str | None = None, min_flange_z: float | None = None,
+                 elbow_floor: dict | None = None,
                  camera_intrinsics: dict | None = None, camera_poses: dict | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
@@ -79,7 +84,14 @@ class XArm5RealServer(OperatorMixin):
         self.min_flange_z = min_flange_z
         # el panel lo apaga solo mientras GELLO maneja el brazo y "Safety floor" está desmarcado
         self.floor_enabled = True
-        self._flange_fk = _FlangeHeight(urdf_path) if min_flange_z is not None else None
+        # un cliente (scripts/xarm5/robot/probe_workspace.py) apaga el piso hasta este instante
+        # (time.monotonic) y lo renueva mientras lo necesite: si el cliente muere, vuelve solo
+        self._floor_lease_until = 0.0
+        # zona del codo: {x: [min, max], y: [min, max], min_z} en xyz del URDF; con el codo (origen de
+        # link3) sobre esa zona (las cámaras base), el codo no baja de min_z. None = sin zona
+        self.elbow_floor = elbow_floor
+        needs_fk = min_flange_z is not None or elbow_floor is not None
+        self._flange_fk = _FlangeHeight(urdf_path) if needs_fk else None
         self._floor_warned = 0.0
         self.reset_speed = reset_speed
         self.path = path
@@ -113,23 +125,36 @@ class XArm5RealServer(OperatorMixin):
             self._last_command = np.array(joint_state, dtype=float)
             self.recorder.on_command()
 
+    def floor_violation(self, q) -> str | None:
+        """Por qué la pose q (5 ángulos) rompe el piso de seguridad, o None si lo respeta."""
+        flange, elbow = self._flange_fk.points(q)
+        if self.min_flange_z is not None and flange[2] < self.min_flange_z:
+            return (f"brida a {flange[2] * 100:.1f} cm (mínimo {self.min_flange_z * 100:.0f} cm, "
+                    "min_flange_z)")
+        zone = self.elbow_floor
+        if (zone is not None and zone["x"][0] <= elbow[0] <= zone["x"][1]
+                and zone["y"][0] <= elbow[1] <= zone["y"][1] and elbow[2] < zone["min_z"]):
+            return (f"codo a {elbow[2] * 100:.1f} cm sobre las cámaras base (mínimo "
+                    f"{zone['min_z'] * 100:.0f} cm, elbow_floor)")
+        return None
+
     def _apply_floor(self, joint_state: np.ndarray) -> np.ndarray:
-        """Si el objetivo baja la brida de min_flange_z, el brazo se queda en el último objetivo
-        aceptado (o donde está); la pinza sí recibe la orden nueva."""
-        if self._flange_fk is None or not self.floor_enabled:
+        """Si el objetivo rompe el piso (brida bajo min_flange_z, o codo bajo elbow_floor sobre las
+        cámaras base), el brazo se queda en el último objetivo aceptado (o donde está); la pinza sí
+        recibe la orden nueva."""
+        if self._flange_fk is None or not self.floor_enabled or time.monotonic() < self._floor_lease_until:
             return joint_state
-        z = self._flange_fk(joint_state[:5])
-        if z >= self.min_flange_z:
+        why = self.floor_violation(joint_state[:5])
+        if why is None:
             return joint_state
         hold = self._last_command if self._last_command is not None else self.robot.get_joint_state()
         held = np.array(joint_state, dtype=float)
         held[:5] = np.asarray(hold, dtype=float)[:5]
-        if self._flange_fk(held[:5]) < self.min_flange_z:   # ya estaba bajo el piso: donde está
+        if self.floor_violation(held[:5]) is not None:   # ya estaba bajo el piso: donde está
             held[:5] = np.asarray(self.robot.get_joint_state(), dtype=float)[:5]
         now = time.monotonic()
         if now - self._floor_warned > 1.0:
-            print(f"[xArm5 real] Piso de seguridad: objetivo con la brida a {z * 100:.1f} cm "
-                  f"(mínimo {self.min_flange_z * 100:.0f} cm, configs/xarm5_real.yaml min_flange_z); "
+            print(f"[xArm5 real] Piso de seguridad: objetivo con {why}, configs/xarm5_real.yaml; "
                   "el brazo no baja más")
             self._floor_warned = now
         return held
@@ -163,6 +188,16 @@ class XArm5RealServer(OperatorMixin):
     def arm_status(self) -> str | None:
         """Por qué el brazo no acepta comandos, o None si está listo."""
         return getattr(self.robot, "arm_problem", None)
+
+    def safety_floor_lease(self, seconds: float) -> None:
+        """Apaga el piso de seguridad por `seconds` (máx. 2 s; 0 lo vuelve a encender ya). El
+        cliente lo renueva en cada paso mientras lo necesite."""
+        now = time.monotonic()
+        if seconds > 0 and now >= self._floor_lease_until:
+            print("[xArm5 real] Piso de seguridad DESACTIVADO por un cliente (se renueva cada paso)")
+        elif seconds <= 0 and now < self._floor_lease_until:
+            print("[xArm5 real] Piso de seguridad activo otra vez")
+        self._floor_lease_until = now + min(max(float(seconds), 0.0), 2.0)
 
     def enable_arm(self) -> str | None:
         """Vuelve a habilitar el brazo (lo decide el operador); el problema si sigue sin estar listo."""

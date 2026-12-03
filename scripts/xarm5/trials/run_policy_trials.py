@@ -131,6 +131,14 @@ class Args:
     close_detector: str | None = None
     detector_threshold: float = 0.9
     detector_consecutive: int = 2
+    # con --hold_while_closing: al detenerse para cortar, baja la herramienta estos mm en z del mundo, en
+    # línea recta con la orientación fija y la cortadora abierta, y recién entonces cierra (0 = como
+    # siempre). Para probar cortar ~15 mm del fruto con un modelo de ~20 mm. Revisar sin tomate primero
+    lower_before_cut_mm: float = 0.0
+    lower_speed_mm_s: float = 10.0
+    # A/B en cada posición: ensayos pares sin bajar (0 mm) e impares con lower_before_cut_mm. En el robot
+    # real además pregunta si la cortadora tocó el fruto y acepta un corte parcial
+    lower_ab: bool = False
     # termina el ensayo success_extra_seconds después de que el error de agarre baja de
     # SUCCESS_RADIUS (4 cm): ahorra tiempo y no cambia la tasa de éxito; en esos segundos el brazo
     # sigue acercándose, así el error mínimo no queda cortado en ~4 cm. time_to_success se anota
@@ -268,6 +276,16 @@ def open_pruner(robot) -> bool:
         time.sleep(0.2)
 
 
+def lower_columns(mm: float, log: list[dict]) -> dict:
+    """Columnas de --lower_before_cut_mm: la primera bajada del ensayo (vacías si no hubo)."""
+    first = log[0] if log else {}
+    joints = lambda q: "" if q is None else " ".join(f"{v:.5f}" for v in q)
+    return {"lower_mm": mm, "lower_ok": "" if not log else int(first["ok"]),
+            "lower_flange_dz_mm": first.get("flange_dz_mm"), "lower_wait_steps": first.get("wait_steps"),
+            "lower_stop_actual": joints(first.get("stop_actual")),
+            "lower_end_actual": joints(first.get("end_actual"))}
+
+
 def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_point,
               reset: bool = True, measure_occlusion: bool = False, leaf: dict | None = None,
               stop_on_success: bool = False, success_extra_seconds: float = 0.0,
@@ -297,6 +315,7 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
     chunks_before = len(latencies)
     waypoints_before = dict(agent.waypoint_counts)
     holds_before = getattr(agent, "hold_count", 0)
+    lowers_before = len(getattr(agent, "lower_log", []))
     fires_before = getattr(agent, "detector_fires", 0)
 
     # antes de que el brazo se mueva: cuánto tapa la planta (y las hojas) con el brazo en reposo
@@ -389,6 +408,8 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
         result["closing_holds"] = agent.hold_count - holds_before
     if getattr(agent, "close_detector", None) is not None:
         result["detector_fired"] = agent.detector_fires - fires_before
+    if getattr(agent, "lower_columns", False):
+        result.update(lower_columns(agent.lower_before_cut_mm, agent.lower_log[lowers_before:]))
     if distances:
         result.update(final_dist=distances[-1], min_dist=min(distances),
                       final_grasp_err=grasp_errors[-1], min_grasp_err=min(grasp_errors))
@@ -449,7 +470,14 @@ def main(args: Args) -> None:
                                   close_when_cuttable=args.close_when_cuttable,
                                   close_detector=args.close_detector,
                                   detector_threshold=args.detector_threshold,
-                                  detector_consecutive=args.detector_consecutive)
+                                  detector_consecutive=args.detector_consecutive,
+                                  lower_before_cut_mm=args.lower_before_cut_mm,
+                                  lower_speed_mm_s=args.lower_speed_mm_s)
+    if args.lower_before_cut_mm and not args.hold_while_closing:
+        raise SystemExit("--lower_before_cut_mm necesita --hold_while_closing (baja con el brazo detenido)")
+    if args.lower_ab and not args.lower_before_cut_mm:
+        raise SystemExit("--lower_ab necesita --lower_before_cut_mm > 0")
+    agent.lower_columns = bool(args.lower_before_cut_mm)   # run_trial anota las columnas lower_*
 
     first_obs = robot.get_observations()
     missing = [c for c in policy_cameras(agent) if first_obs.get(c) is None]
@@ -494,6 +522,11 @@ def main(args: Args) -> None:
         fields += ["closing_holds"]
     if args.close_detector:
         fields += ["detector_fired"]
+    if args.lower_before_cut_mm:
+        fields += ["lower_mm", "lower_ok", "lower_flange_dz_mm", "lower_wait_steps", "lower_stop_actual",
+                   "lower_end_actual"]
+        if manual and args.lower_ab:
+            fields += ["cut_result", "fruit_contact"]
     if args.variation:
         fields += ["tomato_yaw_deg", "camera_jitter_mm", "camera_jitter_deg"]
     ranges = VariationRanges(tomato_yaw_deg=args.tomato_yaw_deg).scaled(args.variation_scale) if args.variation else None
@@ -552,13 +585,19 @@ def main(args: Args) -> None:
                                  if ranges else None)
                     where = "actual" if args.here else ""
                     level = "" if target is None else f", oclusión {target:g}%"
-                    print(f"\n[Trials] {n}/{total} — posición {where} {pos_idx} {apple_pos}{level}, ensayo {trial}")
+                    lower = ""
+                    if args.lower_ab:   # A/B: pares sin bajar, impares bajando
+                        agent.lower_before_cut_mm = args.lower_before_cut_mm if trial % 2 else 0.0
+                        lower = f", bajar {agent.lower_before_cut_mm:g} mm antes de cortar"
+                    print(f"\n[Trials] {n}/{total} — posición {where} {pos_idx} {apple_pos}{level}, ensayo {trial}{lower}")
                     if manual:
                         call(robot, "stop_recording")
                         call(robot, "reset_robot")
                         place = (f"at grid position #{pos_idx} {tuple(apple_pos)}" if apple_pos
                                  else "where you want it")
-                        answer = ask_operator(robot, f"Trial {n}/{total}: place the tomato {place}, "
+                        variant = (f" (variant: lower {agent.lower_before_cut_mm:g} mm before the cut)"
+                                   if args.lower_ab else "")
+                        answer = ask_operator(robot, f"Trial {n}/{total}{variant}: place the tomato {place}, "
                                               "then press Start", ["Start", "Skip", "Stop trials"],
                                               target_index=None if args.here else pos_idx,
                                               target=apple_pos,
@@ -594,6 +633,8 @@ def main(args: Args) -> None:
                                 "close_detector": args.close_detector,
                                 "detector_threshold": args.detector_threshold if args.close_detector else None,
                                 "detector_consecutive": args.detector_consecutive if args.close_detector else None,
+                                "lower_before_cut_mm": getattr(agent, "lower_before_cut_mm", 0.0),
+                                "lower_speed_mm_s": args.lower_speed_mm_s if args.lower_before_cut_mm else None,
                                 "waypoint_max_steps": args.waypoint_max_steps if args.waypoint_tolerance else None,
                                 "checkpoint": checkpoint, "run_name": run_name,
                                 "blank_cameras": list(args.blank_cameras),
@@ -617,12 +658,21 @@ def main(args: Args) -> None:
                             question = (f"⚠ The policy commanded the cut at {result['close_command_s']:.1f} s "
                                         "but the pruner did not move (Recover? OpenRB?). Discard unless the "
                                         "trial should count. " + question)
-                        answer = ask_operator(robot, question, ["Success", "Fail", "Discard"])
+                        options = ["Success", "Partial cut", "Fail", "Discard"] if args.lower_ab else \
+                            ["Success", "Fail", "Discard"]
+                        answer = ask_operator(robot, question, options)
                         if answer == "Discard":
                             print(f"[Trials] Descartado por el operador ({result['folder']}); "
                                   "se repite el ensayo")
                             continue
                         result["manual_success"] = int(answer == "Success")
+                        if args.lower_ab:
+                            result["cut_result"] = {"Success": "yes", "Partial cut": "partial"}.get(answer, "no")
+                            contact = ask_operator(robot, f"Trial {n}/{total}: did the pruner touch or push "
+                                                   "the fruit?", ["No", "Touched", "Pushed"])
+                            result["fruit_contact"] = contact.lower()
+                            if contact == "Pushed":
+                                print("[Trials] AVISO: la cortadora empujó el fruto")
                     row = {"pos_idx": pos_idx, "trial": trial, **result, "grasp_point": point_text,
                            "trial_seconds": args.trial_seconds,
                            "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else "",

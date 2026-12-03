@@ -183,11 +183,11 @@ class StationPanel:
                 hint="cv2 windows with base_rgb / wrist_rgb on the client's screen; the Cameras "
                      "window of this panel shows them anyway")
             self._gello_floor = None
-            if getattr(self.s, "min_flange_z", None) is not None:   # robot real con piso de seguridad
+            if getattr(self.s, "_flange_fk", None) is not None:   # robot real con piso de seguridad
                 self._gello_floor = self.v.gui.add_checkbox(
                     "Safety floor", True,
-                    hint=f"Unchecked: while GELLO drives the arm, the flange may go below "
-                         f"min_flange_z ({self.s.min_flange_z * 100:.0f} cm, configs/xarm5_real.yaml). "
+                    hint="Unchecked: while GELLO drives the arm, the flange may go below min_flange_z "
+                         "and the elbow below elbow_floor over the base cameras (configs/xarm5_real.yaml). "
                          "Policies and trials always have it")
             start = self.v.gui.add_button("Start GELLO", color="green")
             stop = self.v.gui.add_button("Stop")
@@ -277,7 +277,7 @@ class StationPanel:
                      f"**Exited with code {code}**: see the server terminal (is GELLO powered?)")
         else:
             state = "Not running"
-        floor = (f"⚠ **Safety floor off**: the flange can go below {self.s.min_flange_z * 100:.0f} cm"
+        floor = ("⚠ **Safety floor off**: the arm can hit the base cameras or go too low"
                  if self._gello_floor is not None and not self.s.floor_enabled else "")
         self._gello_status.content = "  \n".join(t for t in (state, floor, self._gello_note) if t)
 
