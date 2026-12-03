@@ -3,7 +3,7 @@
 # Edita a mano solo name / description / notes: se conservan al regenerar.
 #   name: nombre corto para elegir el modelo (vacío -> se usa suggested_name)
 #   description: qué se intentó mejorar (p.ej. "1 cámara, más pasos")
-generated: 2026-11-24 21:26
+generated: 2026-12-03 18:16
 roots: {recordings: ~/data/bc_data, datasets: ~/lerobot/splatsim_test_data, models: ~/lerobot/examples/tutorial/diffusion/outputs}
 recordings:
   cut_400:
@@ -87,6 +87,132 @@ recordings:
     last_episode: 2026-11-23 20:13
     shared_episodes: {cut_400trl_10hz: 0-382}
     datasets: [splatsim_xarm5_lite_10fps_261123_cut400tr_4cam_joints]
+  cut_400tr_b3:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3
+    episodes: 394
+    frames: 148419
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-24 22:05
+    last_episode: 2026-11-24 22:18
+    shared_episodes: {cut_r3h_b3: 0-393, cut_r3h_b3_t0: '0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198,201,204,207,210,213,216,219,222,225,228,231,234,237,240,243,246,249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,303,306,309,312,315,318,321,324,327,330,333,336,339,342,345,348,351,354,357,360,363,366,369,372,375,378,381,384,387,390,393',
+      cut_r3h_b3_t3: '1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,148,151,154,157,160,163,166,169,172,175,178,181,184,187,190,193,196,199,202,205,208,211,214,217,220,223,226,229,232,235,238,241,244,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,304,307,310,313,316,319,322,325,328,331,334,337,340,343,346,349,352,355,358,361,364,367,370,373,376,379,382,385,388,391',
+      cut_r3h_b3_t5: '2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50,53,56,59,62,65,68,71,74,77,80,83,86,89,92,95,98,101,104,107,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197,200,203,206,209,212,215,218,221,224,227,230,233,236,239,242,245,248,251,254,257,260,263,266,269,272,275,278,281,284,287,290,293,296,299,302,305,308,311,314,317,320,323,326,329,332,335,338,341,344,347,350,353,356,359,362,365,368,371,374,377,380,383,386,389,392'}
+    datasets: []
+  cut_400tr_b3_rs3_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_rs3_10hz
+    episodes: 289
+    frames: 36451
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_numbering: per_frame
+    first_episode: 2026-11-26 16:32
+    last_episode: 2026-11-26 17:09
+    shared_episodes: {cut_400tr_b3_rs3f_10hz: 0-288, cut_400tr_b3_rs_10hz: 0-288, cut_400tr_b3_v3_10hz: 0-288, cut_400tr_b3_w12_10hz: 0-288,
+      cut_400tr_b3_w15_10hz: 0-288, cut_400tr_b3_w15fit_10hz: 0-288, cut_r3h_b3_m87t3_10hz: 0-288, cut_r3h_b3_m87t3c20_10hz: 0-288,
+      cut_r3h_b3_rs3fb_10hz: 0-288}
+    datasets: []
+  cut_400tr_b3_rs3f_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_rs3f_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+    first_episode: 2026-11-26 17:12
+    last_episode: 2026-11-26 17:59
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393, cut_400tr_b3_w12_10hz: 0-393,
+      cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints]
+  cut_400tr_b3_rs_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_rs_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    first_episode: 2026-11-26 09:57
+    last_episode: 2026-11-26 10:18
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393, cut_400tr_b3_w12_10hz: 0-393,
+      cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints]
+  cut_400tr_b3_v3_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_v3_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints
+    first_episode: 2026-11-25 06:29
+    last_episode: 2026-11-25 07:00
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_w12_10hz: 0-393,
+      cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints]
+  cut_400tr_b3_w12_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_w12_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    first_episode: 2026-11-24 23:01
+    last_episode: 2026-11-24 23:29
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints]
+  cut_400tr_b3_w15_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_w15_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints
+    first_episode: 2026-11-25 16:11
+    last_episode: 2026-11-25 16:44
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w12_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints]
+  cut_400tr_b3_w15fit_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_400tr_b3_w15fit_10hz
+    episodes: 394
+    frames: 49603
+    cameras: [wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+    first_episode: 2026-11-26 00:11
+    last_episode: 2026-11-26 00:32
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w12_10hz: 0-393, cut_400tr_b3_w15_10hz: 0-393, cut_r3h_b3_m87t3_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: 0-393,
+      cut_r3h_b3_rs3fb_10hz: 0-393}
+    datasets: [splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
   cut_400trl_10hz:
     name: ''
     description: ''
@@ -101,6 +227,130 @@ recordings:
     last_episode: 2026-11-24 12:03
     shared_episodes: {cut_400tr_10hz: 0-382}
     datasets: [splatsim_xarm5_lite_10fps_261124_cut400trl_4cam_joints]
+  cut_home_b3:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_home_b3
+    episodes: 200
+    frames: 77773
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-27 19:54
+    last_episode: 2026-11-27 19:59
+    shared_episodes: {cut_r3h_b3: 0-199, cut_r3h_b3_t0: '0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198',
+      cut_r3h_b3_t3: '1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,148,151,154,157,160,163,166,169,172,175,178,181,184,187,190,193,196,199',
+      cut_r3h_b3_t5: '2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50,53,56,59,62,65,68,71,74,77,80,83,86,89,92,95,98,101,104,107,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197'}
+    datasets: []
+  cut_r3h_b3:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3
+    episodes: 594
+    frames: 226192
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-24 22:05
+    last_episode: 2026-11-27 19:59
+    shared_episodes: {cut_400tr_b3: 0-393, cut_r3h_b3_t0: '0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198,201,204,207,210,213,216,219,222,225,228,231,234,237,240,243,246,249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,303,306,309,312,315,318,321,324,327,330,333,336,339,342,345,348,351,354,357,360,363,366,369,372,375,378,381,384,387,390,393,400,403,406,409,412,415,418,421,424,427,430,433,436,439,442,445,448,451,454,457,460,463,466,469,472,475,478,481,484,487,490,493,496,499,502,505,508,511,514,517,520,523,526,529,532,535,538,541,544,547,550,553,556,559,562,565,568,571,574,577,580,583,586,589,592,595,598',
+      cut_r3h_b3_t3: '1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,148,151,154,157,160,163,166,169,172,175,178,181,184,187,190,193,196,199,202,205,208,211,214,217,220,223,226,229,232,235,238,241,244,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,304,307,310,313,316,319,322,325,328,331,334,337,340,343,346,349,352,355,358,361,364,367,370,373,376,379,382,385,388,391,401,404,407,410,413,416,419,422,425,428,431,434,437,440,443,446,449,452,455,458,461,464,467,470,473,476,479,482,485,488,491,494,497,500,503,506,509,512,515,518,521,524,527,530,533,536,539,542,545,548,551,554,557,560,563,566,569,572,575,578,581,584,587,590,593,596,599',
+      cut_r3h_b3_t5: '2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50,53,56,59,62,65,68,71,74,77,80,83,86,89,92,95,98,101,104,107,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197,200,203,206,209,212,215,218,221,224,227,230,233,236,239,242,245,248,251,254,257,260,263,266,269,272,275,278,281,284,287,290,293,296,299,302,305,308,311,314,317,320,323,326,329,332,335,338,341,344,347,350,353,356,359,362,365,368,371,374,377,380,383,386,389,392,402,405,408,411,414,417,420,423,426,429,432,435,438,441,444,447,450,453,456,459,462,465,468,471,474,477,480,483,486,489,492,495,498,501,504,507,510,513,516,519,522,525,528,531,534,537,540,543,546,549,552,555,558,561,564,567,570,573,576,579,582,585,588,591,594,597',
+      cut_home_b3: 400-599}
+    datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints]
+  cut_r3h_b3_m87t3_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_m87t3_10hz
+    episodes: 594
+    frames: 75593
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+    first_episode: 2026-12-01 05:19
+    last_episode: 2026-12-01 05:44
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w12_10hz: 0-393, cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3c20_10hz: '0-393,400-599',
+      cut_r3h_b3_rs3fb_10hz: '0-393,400-599'}
+    datasets: [splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints]
+  cut_r3h_b3_m87t3c20_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_m87t3c20_10hz
+    episodes: 594
+    frames: 75593
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    first_episode: 2026-12-01 17:26
+    last_episode: 2026-12-01 05:44
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w12_10hz: 0-393, cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: '0-393,400-599',
+      cut_r3h_b3_rs3fb_10hz: '0-393,400-599'}
+    datasets: [splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+  cut_r3h_b3_rs3fb_10hz:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_rs3fb_10hz
+    episodes: 594
+    frames: 75593
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_numbering: dataset
+    images_in: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints
+    first_episode: 2026-11-27 20:00
+    last_episode: 2026-11-27 20:36
+    shared_episodes: {cut_400tr_b3_rs3_10hz: 0-288, cut_400tr_b3_rs3f_10hz: 0-393, cut_400tr_b3_rs_10hz: 0-393, cut_400tr_b3_v3_10hz: 0-393,
+      cut_400tr_b3_w12_10hz: 0-393, cut_400tr_b3_w15_10hz: 0-393, cut_400tr_b3_w15fit_10hz: 0-393, cut_r3h_b3_m87t3_10hz: '0-393,400-599',
+      cut_r3h_b3_m87t3c20_10hz: '0-393,400-599'}
+    datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints]
+  cut_r3h_b3_t0:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_t0
+    episodes: 199
+    frames: 75673
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-24 22:05
+    last_episode: 2026-11-27 19:59
+    shared_episodes: {cut_400tr_b3: '0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198,201,204,207,210,213,216,219,222,225,228,231,234,237,240,243,246,249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,303,306,309,312,315,318,321,324,327,330,333,336,339,342,345,348,351,354,357,360,363,366,369,372,375,378,381,384,387,390,393',
+      cut_r3h_b3: '0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,51,54,57,60,63,66,69,72,75,78,81,84,87,90,93,96,99,102,105,108,111,114,117,120,123,126,129,132,135,138,141,144,147,150,153,156,159,162,165,168,171,174,177,180,183,186,189,192,195,198,201,204,207,210,213,216,219,222,225,228,231,234,237,240,243,246,249,252,255,258,261,264,267,270,273,276,279,282,285,288,291,294,297,300,303,306,309,312,315,318,321,324,327,330,333,336,339,342,345,348,351,354,357,360,363,366,369,372,375,378,381,384,387,390,393,400,403,406,409,412,415,418,421,424,427,430,433,436,439,442,445,448,451,454,457,460,463,466,469,472,475,478,481,484,487,490,493,496,499,502,505,508,511,514,517,520,523,526,529,532,535,538,541,544,547,550,553,556,559,562,565,568,571,574,577,580,583,586,589,592,595,598',
+      cut_home_b3: '400,403,406,409,412,415,418,421,424,427,430,433,436,439,442,445,448,451,454,457,460,463,466,469,472,475,478,481,484,487,490,493,496,499,502,505,508,511,514,517,520,523,526,529,532,535,538,541,544,547,550,553,556,559,562,565,568,571,574,577,580,583,586,589,592,595,598'}
+    datasets: []
+  cut_r3h_b3_t3:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_t3
+    episodes: 198
+    frames: 75508
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-24 22:05
+    last_episode: 2026-11-27 19:59
+    shared_episodes: {cut_400tr_b3: '1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,148,151,154,157,160,163,166,169,172,175,178,181,184,187,190,193,196,199,202,205,208,211,214,217,220,223,226,229,232,235,238,241,244,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,304,307,310,313,316,319,322,325,328,331,334,337,340,343,346,349,352,355,358,361,364,367,370,373,376,379,382,385,388,391',
+      cut_r3h_b3: '1,4,7,10,13,16,19,22,25,28,31,34,37,40,43,46,49,52,55,58,61,64,67,70,73,76,79,82,85,88,91,94,97,100,103,106,109,112,115,118,121,124,127,130,133,136,139,142,145,148,151,154,157,160,163,166,169,172,175,178,181,184,187,190,193,196,199,202,205,208,211,214,217,220,223,226,229,232,235,238,241,244,247,250,253,256,259,262,265,268,271,274,277,280,283,286,289,292,295,298,301,304,307,310,313,316,319,322,325,328,331,334,337,340,343,346,349,352,355,358,361,364,367,370,373,376,379,382,385,388,391,401,404,407,410,413,416,419,422,425,428,431,434,437,440,443,446,449,452,455,458,461,464,467,470,473,476,479,482,485,488,491,494,497,500,503,506,509,512,515,518,521,524,527,530,533,536,539,542,545,548,551,554,557,560,563,566,569,572,575,578,581,584,587,590,593,596,599',
+      cut_home_b3: '401,404,407,410,413,416,419,422,425,428,431,434,437,440,443,446,449,452,455,458,461,464,467,470,473,476,479,482,485,488,491,494,497,500,503,506,509,512,515,518,521,524,527,530,533,536,539,542,545,548,551,554,557,560,563,566,569,572,575,578,581,584,587,590,593,596,599'}
+    datasets: []
+  cut_r3h_b3_t5:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/data/bc_data/cut_r3h_b3_t5
+    episodes: 197
+    frames: 75011
+    cameras: []
+    image_numbering: null
+    first_episode: 2026-11-24 22:05
+    last_episode: 2026-11-27 19:59
+    shared_episodes: {cut_400tr_b3: '2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50,53,56,59,62,65,68,71,74,77,80,83,86,89,92,95,98,101,104,107,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197,200,203,206,209,212,215,218,221,224,227,230,233,236,239,242,245,248,251,254,257,260,263,266,269,272,275,278,281,284,287,290,293,296,299,302,305,308,311,314,317,320,323,326,329,332,335,338,341,344,347,350,353,356,359,362,365,368,371,374,377,380,383,386,389,392',
+      cut_r3h_b3: '2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,47,50,53,56,59,62,65,68,71,74,77,80,83,86,89,92,95,98,101,104,107,110,113,116,119,122,125,128,131,134,137,140,143,146,149,152,155,158,161,164,167,170,173,176,179,182,185,188,191,194,197,200,203,206,209,212,215,218,221,224,227,230,233,236,239,242,245,248,251,254,257,260,263,266,269,272,275,278,281,284,287,290,293,296,299,302,305,308,311,314,317,320,323,326,329,332,335,338,341,344,347,350,353,356,359,362,365,368,371,374,377,380,383,386,389,392,402,405,408,411,414,417,420,423,426,429,432,435,438,441,444,447,450,453,456,459,462,465,468,471,474,477,480,483,486,489,492,495,498,501,504,507,510,513,516,519,522,525,528,531,534,537,540,543,546,549,552,555,558,561,564,567,570,573,576,579,582,585,588,591,594,597',
+      cut_home_b3: '402,405,408,411,414,417,420,423,426,429,432,435,438,441,444,447,450,453,456,459,462,465,468,471,474,477,480,483,486,489,492,495,498,501,504,507,510,513,516,519,522,525,528,531,534,537,540,543,546,549,552,555,558,561,564,567,570,573,576,579,582,585,588,591,594,597'}
+    datasets: []
   gello:
     name: ''
     description: ''
@@ -1178,6 +1428,23 @@ datasets:
     sources:
     - {recording: cut_400tr_10hz, recording_episodes: 0-382, dataset_episodes: 0-382, matched_episodes: meta}
     models: [robot_learning_tutorial/cut_a0jr_s1_30k_1122, robot_learning_tutorial/cut_a2jr_s1_30k_1122, robot_learning_tutorial/cut_a4jr_s1_30k_1122]
+  splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    created: 2026-11-24 23:50
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_w12_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0w_s1_20k_1125, robot_learning_tutorial/cut_a0w_s1_30k_1124, robot_learning_tutorial/cut_a0w_s2_30k_1124,
+      robot_learning_tutorial/cut_a0w_s3_30k_1124]
   splatsim_xarm5_lite_10fps_261124_cut400trl_4cam_joints:
     name: ''
     description: ''
@@ -1194,6 +1461,190 @@ datasets:
     sources:
     - {recording: cut_400trl_10hz, recording_episodes: 0-382, dataset_episodes: 0-382, matched_episodes: meta}
     models: [robot_learning_tutorial/cut_a0jl_s1_30k_1124, robot_learning_tutorial/cut_a2jl_s1_30k_1124, robot_learning_tutorial/cut_a4jl_s1_30k_1124]
+  splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints
+    created: 2026-11-25 07:20
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_v3_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0b_s1_30k_1125]
+  splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints
+    created: 2026-11-25 17:05
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_w15_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0w15_s1_30k_1125]
+  splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+    created: 2026-11-26 18:55
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_rs3f_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a4rs_s1_30k_1126, robot_learning_tutorial/cut_a4rs_s2_30k_1126, robot_learning_tutorial/cut_a4rs_s3_30k_1126]
+  splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    created: 2026-11-26 10:41
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_rs_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0rs_s1_30k_1126, robot_learning_tutorial/cut_a0rs_s2_30k_1126, robot_learning_tutorial/cut_a0rs_s3_30k_1126,
+      robot_learning_tutorial/cut_a0rsc_s1_30k_1127, robot_learning_tutorial/cut_a0rscd_s1_30k_1127]
+  splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+    created: 2026-11-26 00:51
+    episodes: 394
+    frames: 49603
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_400tr_b3_w15fit_10hz, recording_episodes: 0-393, dataset_episodes: 0-393, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0w15f_s1_30k_1126, robot_learning_tutorial/cut_a0w15f_s2_30k_1126, robot_learning_tutorial/cut_a0w15f_s3_30k_1126]
+  splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    created: 2026-11-28 01:56
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta, converted_from: 'cut_r3h_b3_m87_10hz
+        (10 fps, base_left_rgb, base_right_rgb, wrist_rgb; no está en esta máquina)'}
+    models: [robot_learning_tutorial/cut_a2lrscdm_s1_30k_1202, robot_learning_tutorial/cut_a4rscdm_s1_30k_1128, robot_learning_tutorial/cut_a4rscdm_s2_30k_1128,
+      robot_learning_tutorial/cut_a4rscdmdob_s1_30k_1201, robot_learning_tutorial/cut_a4rscdmm_s1_30k_1203, robot_learning_tutorial/cut_a4rscdms_s1_30k_1128,
+      robot_learning_tutorial/cut_a4rscdms_s2_30k_1128]
+  splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    created: 2026-11-28 01:06
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta, converted_from: 'cut_r3h_b3_m87_10hz
+        (10 fps, base_left_rgb, base_right_rgb, wrist_rgb; no está en esta máquina)'}
+    models: [robot_learning_tutorial/cut_a0rscdm_s1_30k_1128, robot_learning_tutorial/cut_a0rscdm_s2_30k_1128, robot_learning_tutorial/cut_a0rscdm_s3_30k_1128,
+      robot_learning_tutorial/cut_a0rscdms_s1_30k_1128, robot_learning_tutorial/cut_a0rscdms_s2_30k_1128, robot_learning_tutorial/cut_a0rscdms_s3_30k_1128,
+      robot_learning_tutorial/cut_a0rsdm_s1_30k_1128]
+  splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints
+    created: 2026-11-27 22:11
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3_rs3fb_10hz, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a4rscdh_s1_30k_1127]
+  splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints
+    created: 2026-11-27 21:58
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3_rs3fb_10hz, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a0rscdh_s1_30k_1127]
+  splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+    created: 2026-12-01 07:28
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3_m87t3_10hz, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a4rscdmt3_s1_30k_1201, robot_learning_tutorial/cut_a4rscdmt3do_s1_30k_1201]
+  splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints:
+    name: ''
+    description: ''
+    notes: ''
+    path: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    created: 2026-12-01 19:58
+    episodes: 594
+    frames: 75593
+    fps: 10
+    robot_type: xarm5_lite
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    image_shape: [3, 360, 640]
+    state_dim: 6
+    sources:
+    - {recording: cut_r3h_b3_m87t3c20_10hz, recording_episodes: '0-393,400-599', dataset_episodes: 0-593, matched_episodes: meta}
+    models: [robot_learning_tutorial/cut_a4rscdmc20_s1_30k_1201, robot_learning_tutorial/cut_a4rscdmc20_s2_30k_1203, robot_learning_tutorial/cut_a4rscdmc20_s3_30k_1203,
+      robot_learning_tutorial/cut_a4rscdmc20m_s1_30k_1203]
   splatsim_xarm5_lite_20fps_261110_20hz:
     name: ''
     description: ''
@@ -1342,8 +1793,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261020_2010]
     suggested_name: 2cam-3plants_mirrored-206ep-h64-1111
   robot_learning_tutorial/cam_a0_s1_30k_1114:
-    name: ''
-    description: ''
+    name: A0
+    description: DP-16/8 con P400-4C, solo muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a0_s1_30k_1114
     started: null
@@ -1407,8 +1858,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261114_percep400_4cam]
     suggested_name: 1cam-perception_400_10hz-393ep-h16-1114
   robot_learning_tutorial/cam_a0_s2_30k_1114:
-    name: ''
-    description: ''
+    name: A0
+    description: DP-16/8 con P400-4C, solo muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a0_s2_30k_1114
     started: null
@@ -1472,8 +1923,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261114_percep400_4cam]
     suggested_name: 1cam-perception_400_10hz-393ep-h16-1115
   robot_learning_tutorial/cam_a0_s3_30k_1114:
-    name: ''
-    description: ''
+    name: A0
+    description: DP-16/8 con P400-4C, solo muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a0_s3_30k_1114
     started: null
@@ -1537,8 +1988,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261114_percep400_4cam]
     suggested_name: 1cam-perception_400_10hz-393ep-h16-1114
   robot_learning_tutorial/cam_a2_s1_30k_1114:
-    name: ''
-    description: ''
+    name: A2
+    description: DP-16/8 con P400-4C, base_left + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a2_s1_30k_1114
     started: null
@@ -1602,8 +2053,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a2_s2_30k_1114:
-    name: ''
-    description: ''
+    name: A2
+    description: DP-16/8 con P400-4C, base_left + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a2_s2_30k_1114
     started: null
@@ -1667,8 +2118,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a2_s3_30k_1114:
-    name: ''
-    description: ''
+    name: A2
+    description: DP-16/8 con P400-4C, base_left + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a2_s3_30k_1114
     started: null
@@ -1732,8 +2183,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a3_s1_30k_1114:
-    name: ''
-    description: ''
+    name: A3
+    description: DP-16/8 con P400-4C, base_right + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a3_s1_30k_1114
     started: null
@@ -1797,8 +2248,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a3_s2_30k_1114:
-    name: ''
-    description: ''
+    name: A3
+    description: DP-16/8 con P400-4C, base_right + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a3_s2_30k_1114
     started: null
@@ -1862,8 +2313,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a3_s3_30k_1114:
-    name: ''
-    description: ''
+    name: A3
+    description: DP-16/8 con P400-4C, base_right + muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a3_s3_30k_1114
     started: null
@@ -1927,8 +2378,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 2cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a4_s1_30k_1114:
-    name: ''
-    description: ''
+    name: A4
+    description: 'DP-16/8 con P400-4C, 2 cámaras laterales + muñeca: la mejor condición de agarre (71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4_s1_30k_1114
     started: null
@@ -1992,8 +2443,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a4_s2_30k_1114:
-    name: ''
-    description: ''
+    name: A4
+    description: 'DP-16/8 con P400-4C, 2 cámaras laterales + muñeca: la mejor condición de agarre (71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4_s2_30k_1114
     started: null
@@ -2057,8 +2508,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a4_s3_30k_1114:
-    name: ''
-    description: ''
+    name: A4
+    description: 'DP-16/8 con P400-4C, 2 cámaras laterales + muñeca: la mejor condición de agarre (71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4_s3_30k_1114
     started: null
@@ -2122,8 +2573,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1115
   robot_learning_tutorial/cam_a4d_s1_30k_1117:
-    name: ''
-    description: ''
+    name: A4d
+    description: 'A4 con dropout de la muñeca p 0.3 (empeoró: 47 % contra 71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4d_s1_30k_1117
     started: null
@@ -2187,8 +2638,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1117
   robot_learning_tutorial/cam_a4d_s2_30k_1117:
-    name: ''
-    description: ''
+    name: A4d
+    description: 'A4 con dropout de la muñeca p 0.3 (empeoró: 47 % contra 71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4d_s2_30k_1117
     started: null
@@ -2252,8 +2703,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1117
   robot_learning_tutorial/cam_a4d_s3_30k_1117:
-    name: ''
-    description: ''
+    name: A4d
+    description: 'A4 con dropout de la muñeca p 0.3 (empeoró: 47 % contra 71 %)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4d_s3_30k_1117
     started: null
@@ -2317,8 +2768,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261112_percep400]
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1118
   robot_learning_tutorial/cam_a4j_s1_30k_1117:
-    name: ''
-    description: ''
+    name: A4-J
+    description: A4 con estado y acción en articulaciones (sin IK)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4j_s1_30k_1117
     started: null
@@ -2382,8 +2833,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1118
   robot_learning_tutorial/cam_a4j_s2_30k_1117:
-    name: ''
-    description: ''
+    name: A4-J
+    description: A4 con estado y acción en articulaciones (sin IK)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4j_s2_30k_1117
     started: null
@@ -2447,8 +2898,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1118
   robot_learning_tutorial/cam_a4j_s3_30k_1117:
-    name: ''
-    description: ''
+    name: A4-J
+    description: A4 con estado y acción en articulaciones (sin IK)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cam_a4j_s3_30k_1117
     started: null
@@ -2512,8 +2963,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-perception_400_10hz_lr-393ep-h16-1118
   robot_learning_tutorial/cut8_a4j_s1_30k_1120:
-    name: ''
-    description: ''
+    name: DP-C800
+    description: A4-J con el doble de demos (790)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut8_a4j_s1_30k_1120
     started: null
@@ -2579,8 +3030,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-cut_800-790ep-h16-1121
   robot_learning_tutorial/cut8_a4j_s3_30k_1120:
-    name: ''
-    description: ''
+    name: DP-C800
+    description: A4-J con el doble de demos (790)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut8_a4j_s3_30k_1120
     started: null
@@ -2645,9 +3096,82 @@ models:
     dataset_match: stats
     same_stats_datasets: []
     suggested_name: 3cam-cut_800-790ep-h16-1122
+  robot_learning_tutorial/cut_a0b_s1_30k_1125:
+    name: A0-B
+    description: 'Ablación de A0-W: otro splat y la B3 como malla CAD; mismo resultado → importa la geometría, no el splat'
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0b_s1_30k_1125
+    started: null
+    saved: 2026-11-25 08:51
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0b_s1_30k_1125
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0b_s1_30k_1125/wandb/offline-run-20261125_072449-v8hniy8a/files
+      wandb_id: v8hniy8a
+    dataset: splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_v3_10hz-394ep-h16-1125
   robot_learning_tutorial/cut_a0j_s1_30k_1121:
-    name: ''
-    description: ''
+    name: A0-J
+    description: C400 solo con la muñeca
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0j_s1_30k_1121
     started: null
@@ -2713,8 +3237,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 1cam-cut_400-393ep-h16-1121
   robot_learning_tutorial/cut_a0jl_s1_30k_1124:
-    name: ''
-    description: ''
+    name: A0-JL
+    description: 'C400-TR-L: lente real de la D435i, 16:9 640x360, jitter de cámaras y giro del tomate'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0jl_s1_30k_1124
     started: null
@@ -2780,8 +3304,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261123_cut400tr_4cam_joints]
     suggested_name: 1cam-cut_400trl_10hz-383ep-h16-1124
   robot_learning_tutorial/cut_a0jr_s1_30k_1122:
-    name: ''
-    description: ''
+    name: A0-JR
+    description: 'C400-TR: reset inclinado + splat del tomate real'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0jr_s1_30k_1122
     started: null
@@ -2847,8 +3371,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trl_4cam_joints]
     suggested_name: 1cam-cut_400tr_10hz-383ep-h16-1124
   robot_learning_tutorial/cut_a0jt_s1_30k_1122:
-    name: ''
-    description: ''
+    name: A0-JT
+    description: C400-T (reset inclinado). Afectado por el bug de render de la cortadora (arreglado en 68d5a57)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0jt_s1_30k_1122
     started: null
@@ -2914,8 +3438,8 @@ models:
     same_stats_datasets: []
     suggested_name: 1cam-cut_400t_10hz-393ep-h16-1122
   robot_learning_tutorial/cut_a0jt_s3_30k_1122:
-    name: ''
-    description: ''
+    name: A0-JT
+    description: C400-T (reset inclinado). Afectado por el bug de render de la cortadora (arreglado en 68d5a57)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0jt_s3_30k_1122
     started: null
@@ -2980,9 +3504,1539 @@ models:
     dataset_match: stats
     same_stats_datasets: []
     suggested_name: 1cam-cut_400t_10hz-393ep-h16-1122
+  robot_learning_tutorial/cut_a0rs_s1_30k_1126:
+    name: A0-RS
+    description: C400-TR-B3 en el splat de la sala real (realscan), cámara de A0-W15F
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s1_30k_1126
+    started: null
+    saved: 2026-11-26 12:17
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rs_s1_30k_1126
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s1_30k_1126/wandb/offline-run-20261126_105334-cxzhbior/files
+      wandb_id: cxzhbior
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_rs_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0rs_s2_30k_1126:
+    name: A0-RS
+    description: C400-TR-B3 en el splat de la sala real (realscan), cámara de A0-W15F
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s2_30k_1126
+    started: null
+    saved: 2026-11-26 14:01
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rs_s2_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s2_30k_1126/wandb/offline-run-20261126_123657-88rr2e8m/files
+      wandb_id: 88rr2e8m
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_rs_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0rs_s3_30k_1126:
+    name: A0-RS
+    description: C400-TR-B3 en el splat de la sala real (realscan), cámara de A0-W15F
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s3_30k_1126
+    started: null
+    saved: 2026-11-26 15:24
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rs_s3_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rs_s3_30k_1126/wandb/offline-run-20261126_140113-9vqlzo39/files
+      wandb_id: 9vqlzo39
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_rs_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0rsc_s1_30k_1127:
+    name: A0-RS-C
+    description: Variación de color en el entrenamiento
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rsc_s1_30k_1127
+    started: null
+    saved: 2026-11-27 19:41
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rsc_s1_30k_1127
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rsc_s1_30k_1127/wandb/offline-run-20261127_181907-9blxnoac/files
+      wandb_id: 9blxnoac
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_rs_10hz-394ep-h16-1127
+  robot_learning_tutorial/cut_a0rscd_s1_30k_1127:
+    name: A0-RS-CD
+    description: Variación de color + deltas articulares
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscd_s1_30k_1127
+    started: null
+    saved: 2026-11-27 19:40
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscd_s1_30k_1127
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscd_s1_30k_1127/wandb/offline-run-20261127_181653-8372w6jo/files
+      wandb_id: 8372w6jo
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_rs_10hz-394ep-h16-1127
+  robot_learning_tutorial/cut_a0rscdh_s1_30k_1127:
+    name: A0-RS-CDH
+    description: Color + deltas + 594 demos con hojas de fondo
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdh_s1_30k_1127
+    started: null
+    saved: 2026-11-27 23:21
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdh_s1_30k_1127
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdh_s1_30k_1127/wandb/offline-run-20261127_215827-hzeetnct/files
+      wandb_id: hzeetnct
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3_rs3fb_10hz-594ep-h16-1127
+  robot_learning_tutorial/cut_a0rscdm_s1_30k_1128:
+    name: A0-RS-CDM
+    description: Color + deltas + m87, solo muñeca
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s1_30k_1128
+    started: null
+    saved: 2026-11-28 03:20
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdm_s1_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s1_30k_1128/wandb/offline-run-20261128_015608-k8u8ch1n/files
+      wandb_id: k8u8ch1n
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0rscdm_s2_30k_1128:
+    name: A0-RS-CDM
+    description: Color + deltas + m87, solo muñeca
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s2_30k_1128
+    started: null
+    saved: 2026-11-28 04:45
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdm_s2_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s2_30k_1128/wandb/offline-run-20261128_032055-8o9r1nzo/files
+      wandb_id: 8o9r1nzo
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0rscdm_s3_30k_1128:
+    name: A0-RS-CDM
+    description: Color + deltas + m87, solo muñeca
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s3_30k_1128
+    started: null
+    saved: 2026-11-28 06:09
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdm_s3_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdm_s3_30k_1128/wandb/offline-run-20261128_044513-jbfkt1md/files
+      wandb_id: jbfkt1md
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0rscdms_s1_30k_1128:
+    name: A0-RS-CDMS
+    description: El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s1_30k_1128
+    started: null
+    saved: 2026-11-28 21:35
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdms_s1_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s1_30k_1128/wandb/offline-run-20261128_191629-74ekzqe2/files
+      wandb_id: 74ekzqe2
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0rscdms_s2_30k_1128:
+    name: A0-RS-CDMS
+    description: El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s2_30k_1128
+    started: null
+    saved: 2026-11-28 23:48
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdms_s2_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s2_30k_1128/wandb/offline-run-20261128_213546-ifcrr9m1/files
+      wandb_id: ifcrr9m1
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0rscdms_s3_30k_1128:
+    name: A0-RS-CDMS
+    description: El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s3_30k_1128
+    started: null
+    saved: 2026-11-29 18:39
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rscdms_s3_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rscdms_s3_30k_1128/wandb/offline-run-20261129_162250-7t2od2gb/files
+      wandb_id: 7t2od2gb
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1129
+  robot_learning_tutorial/cut_a0rsdm_s1_30k_1128:
+    name: A0-RS-DM
+    description: Deltas + escena m87, sin variación de color (ablación del color)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rsdm_s1_30k_1128
+    started: null
+    saved: 2026-11-28 10:43
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0rsdm_s1_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0rsdm_s1_30k_1128/wandb/offline-run-20261128_091832-xka6t8x5/files
+      wandb_id: xka6t8x5
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 1cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a0w15_s1_30k_1125:
+    name: A0-W15
+    description: C400-TR-B3 con la D415 en cuña de 15° (solo simulación)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15_s1_30k_1125
+    started: null
+    saved: 2026-11-25 18:34
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w15_s1_30k_1125
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15_s1_30k_1125/wandb/offline-run-20261125_170630-ugamuean/files
+      wandb_id: ugamuean
+    dataset: splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w15_10hz-394ep-h16-1125
+  robot_learning_tutorial/cut_a0w15f_s1_30k_1126:
+    name: A0-W15F
+    description: C400-TR-B3 en la escena de cuña de 15° + placa, ajustada a la cámara real
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s1_30k_1126
+    started: null
+    saved: 2026-11-26 02:14
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w15f_s1_30k_1126
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s1_30k_1126/wandb/offline-run-20261126_005258-d021e7cw/files
+      wandb_id: d021e7cw
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w15fit_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0w15f_s2_30k_1126:
+    name: A0-W15F
+    description: C400-TR-B3 en la escena de cuña de 15° + placa, ajustada a la cámara real
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s2_30k_1126
+    started: null
+    saved: 2026-11-26 06:24
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w15f_s2_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s2_30k_1126/wandb/offline-run-20261126_050059-5cjyl17w/files
+      wandb_id: 5cjyl17w
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w15fit_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0w15f_s3_30k_1126:
+    name: A0-W15F
+    description: C400-TR-B3 en la escena de cuña de 15° + placa, ajustada a la cámara real
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s3_30k_1126
+    started: null
+    saved: 2026-11-26 07:49
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w15f_s3_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w15f_s3_30k_1126/wandb/offline-run-20261126_062503-9ral3p4y/files
+      wandb_id: 9ral3p4y
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w15fit_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a0w_s1_20k_1125:
+    name: A0-W (20k)
+    description: A0-W con 20 000 pasos de entrenamiento
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s1_20k_1125
+    started: null
+    saved: 2026-11-25 15:53
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w_s1_20k_1125
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 20000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 20000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s1_20k_1125/wandb/offline-run-20261125_145418-3mai9xhr/files
+      wandb_id: 3mai9xhr
+    dataset: splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w12_10hz-394ep-h16-1125
+  robot_learning_tutorial/cut_a0w_s1_30k_1124:
+    name: A0-W
+    description: C400-TR-B3 en la escena de la estación con cuña de 12°
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s1_30k_1124
+    started: null
+    saved: 2026-11-25 01:22
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w_s1_30k_1124
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s1_30k_1124/wandb/offline-run-20261124_235441-hr69mve7/files
+      wandb_id: hr69mve7
+    dataset: splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w12_10hz-394ep-h16-1125
+  robot_learning_tutorial/cut_a0w_s2_30k_1124:
+    name: A0-W
+    description: C400-TR-B3 en la escena de la estación con cuña de 12°
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s2_30k_1124
+    started: null
+    saved: 2026-11-25 03:13
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w_s2_30k_1124
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s2_30k_1124/wandb/offline-run-20261125_014633-zjn0a1pt/files
+      wandb_id: zjn0a1pt
+    dataset: splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w12_10hz-394ep-h16-1125
+  robot_learning_tutorial/cut_a0w_s3_30k_1124:
+    name: A0-W
+    description: C400-TR-B3 en la escena de la estación con cuña de 12°
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s3_30k_1124
+    started: null
+    saved: 2026-11-25 05:06
+    finished: true
+    policy: diffusion
+    cameras: [wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a0w_s3_30k_1124
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+      cameras: null
+      arrangement: 1cam_wrist
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a0w_s3_30k_1124/wandb/offline-run-20261125_034007-pklx2xio/files
+      wandb_id: pklx2xio
+    dataset: splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 1cam-cut_400tr_b3_w12_10hz-394ep-h16-1125
   robot_learning_tutorial/cut_a2jl_s1_30k_1124:
-    name: ''
-    description: ''
+    name: A2-JL
+    description: 'C400-TR-L: lente real de la D435i, 16:9 640x360, jitter de cámaras y giro del tomate'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2jl_s1_30k_1124
     started: null
@@ -3048,8 +5102,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261123_cut400tr_4cam_joints]
     suggested_name: 2cam-cut_400trl_10hz-383ep-h16-1124
   robot_learning_tutorial/cut_a2jr_s1_30k_1122:
-    name: ''
-    description: ''
+    name: A2-JR
+    description: 'C400-TR: reset inclinado + splat del tomate real'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2jr_s1_30k_1122
     started: null
@@ -3115,8 +5169,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trl_4cam_joints]
     suggested_name: 2cam-cut_400tr_10hz-383ep-h16-1124
   robot_learning_tutorial/cut_a2jt_s1_30k_1122:
-    name: ''
-    description: ''
+    name: A2-JT
+    description: C400-T (reset inclinado). Afectado por el bug de render de la cortadora (arreglado en 68d5a57)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2jt_s1_30k_1122
     started: null
@@ -3182,8 +5236,8 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-cut_400t_10hz-393ep-h16-1122
   robot_learning_tutorial/cut_a2jt_s3_30k_1122:
-    name: ''
-    description: ''
+    name: A2-JT
+    description: C400-T (reset inclinado). Afectado por el bug de render de la cortadora (arreglado en 68d5a57)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2jt_s3_30k_1122
     started: null
@@ -3248,9 +5302,84 @@ models:
     dataset_match: stats
     same_stats_datasets: []
     suggested_name: 2cam-cut_400t_10hz-393ep-h16-1123
+  robot_learning_tutorial/cut_a2lrscdm_s1_30k_1202:
+    name: A2L-RS-CDM
+    description: A4-RS-CDM con 2 cámaras (base_left + muñeca)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2lrscdm_s1_30k_1202
+    started: null
+    saved: 2026-12-02 15:45
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a2lrscdm_s1_30k_1202
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 2cam_left
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a2lrscdm_s1_30k_1202/wandb/offline-run-20261202_130725-n3euirks/files
+      wandb_id: n3euirks
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 2cam-cut_r3h_b3-594ep-h16-1202
   robot_learning_tutorial/cut_a4j_s1_30k_1118:
-    name: ''
-    description: ''
+    name: DP-C400
+    description: 'Primer modelo de corte: A4-J con C400'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4j_s1_30k_1118
     started: null
@@ -3314,8 +5443,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1118
   robot_learning_tutorial/cut_a4j_s2_30k_1118:
-    name: ''
-    description: ''
+    name: DP-C400
+    description: 'Primer modelo de corte: A4-J con C400'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4j_s2_30k_1118
     started: null
@@ -3379,8 +5508,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1118
   robot_learning_tutorial/cut_a4j_s3_30k_1118:
-    name: ''
-    description: ''
+    name: DP-C400
+    description: 'Primer modelo de corte: A4-J con C400'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4j_s3_30k_1118
     started: null
@@ -3444,8 +5573,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1118
   robot_learning_tutorial/cut_a4jl_s1_30k_1124:
-    name: ''
-    description: ''
+    name: A4-JL
+    description: 'C400-TR-L: lente real de la D435i, 16:9 640x360, jitter de cámaras y giro del tomate'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4jl_s1_30k_1124
     started: null
@@ -3515,8 +5644,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261123_cut400tr_4cam_joints]
     suggested_name: 3cam-cut_400trl_10hz-383ep-h16-1124
   robot_learning_tutorial/cut_a4jr_s1_30k_1122:
-    name: ''
-    description: ''
+    name: A4-JR
+    description: 'C400-TR: reset inclinado + splat del tomate real'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4jr_s1_30k_1122
     started: null
@@ -3585,9 +5714,1196 @@ models:
     dataset_match: stats
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trl_4cam_joints]
     suggested_name: 3cam-cut_400tr_10hz-383ep-h16-1124
+  robot_learning_tutorial/cut_a4rs_s1_30k_1126:
+    name: A4-RS
+    description: A0-RS con 3 cámaras (base sobre la plataforma negra)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s1_30k_1126
+    started: null
+    saved: 2026-11-26 21:49
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rs_s1_30k_1126
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s1_30k_1126/wandb/offline-run-20261126_185930-zvmycdb2/files
+      wandb_id: zvmycdb2
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 3cam-cut_400tr_b3_rs3f_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a4rs_s2_30k_1126:
+    name: A4-RS
+    description: A0-RS con 3 cámaras (base sobre la plataforma negra)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s2_30k_1126
+    started: null
+    saved: 2026-11-26 21:45
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rs_s2_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s2_30k_1126/wandb/offline-run-20261126_190406-ru2olhrj/files
+      wandb_id: ru2olhrj
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 3cam-cut_400tr_b3_rs3f_10hz-394ep-h16-1126
+  robot_learning_tutorial/cut_a4rs_s3_30k_1126:
+    name: A4-RS
+    description: A0-RS con 3 cámaras (base sobre la plataforma negra)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s3_30k_1126
+    started: null
+    saved: 2026-11-27 00:26
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rs_s3_30k_1126
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: false
+      torch_compile: true
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rs_s3_30k_1126/wandb/offline-run-20261126_214603-9ccct5oi/files
+      wandb_id: 9ccct5oi
+    dataset: splatsim_xarm5_lite_10fps_261126_cut400trb3_rs3f_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261124_cut400trb3_w12_wrist_joints, splatsim_xarm5_lite_10fps_261125_cut400trb3_v3_wrist_joints,
+      splatsim_xarm5_lite_10fps_261125_cut400trb3_w15_wrist_joints, splatsim_xarm5_lite_10fps_261126_cut400trb3_rs_wrist_joints,
+      splatsim_xarm5_lite_10fps_261126_cut400trb3_w15fit_wrist_joints]
+    suggested_name: 3cam-cut_400tr_b3_rs3f_10hz-394ep-h16-1127
+  robot_learning_tutorial/cut_a4rscdh_s1_30k_1127:
+    name: A4-RS-CDH
+    description: Color + deltas + 594 demos con hojas de fondo, 3 cámaras
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdh_s1_30k_1127
+    started: null
+    saved: 2026-11-28 01:25
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdh_s1_30k_1127
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdh_s1_30k_1127/wandb/offline-run-20261127_221603-2joljk9f/files
+      wandb_id: 2joljk9f
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_rs3fb_10hz-594ep-h16-1128
+  robot_learning_tutorial/cut_a4rscdm_s1_30k_1128:
+    name: A4-RS-CDM
+    description: Color + deltas + m87, 3 cámaras. Modelo entregado al robot real (s1)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdm_s1_30k_1128
+    started: null
+    saved: 2026-11-28 06:11
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdm_s1_30k_1128
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdm_s1_30k_1128/wandb/offline-run-20261128_030158-7ynjpd8z/files
+      wandb_id: 7ynjpd8z
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a4rscdm_s2_30k_1128:
+    name: A4-RS-CDM
+    description: Color + deltas + m87, 3 cámaras. Modelo entregado al robot real (s1)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdm_s2_30k_1128
+    started: null
+    saved: 2026-11-28 09:18
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdm_s2_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdm_s2_30k_1128/wandb/offline-run-20261128_060921-3fsy5vpv/files
+      wandb_id: 3fsy5vpv
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1128
+  robot_learning_tutorial/cut_a4rscdmc20_s1_30k_1201:
+    name: A4-RS-CDM-C20
+    description: Tres tomates con el corte a 20 mm del fruto. Probado en el robot real (21/36)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s1_30k_1201
+    started: null
+    saved: 2026-12-01 23:10
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmc20_s1_30k_1201
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s1_30k_1201/wandb/offline-run-20261201_200426-3yafwsjs/files
+      wandb_id: 3yafwsjs
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3c20_10hz-594ep-h16-1201
+  robot_learning_tutorial/cut_a4rscdmc20_s2_30k_1203:
+    name: A4-RS-CDM-C20
+    description: Tres tomates con el corte a 20 mm del fruto. Probado en el robot real (21/36)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s2_30k_1203
+    started: null
+    saved: 2026-12-03 11:24
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmc20_s2_30k_1203
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 20
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      mirror_cameras: []
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s2_30k_1203/wandb/offline-run-20261203_073901-5p0wb2v3/files
+      wandb_id: 5p0wb2v3
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3c20_10hz-594ep-h16-1203
+  robot_learning_tutorial/cut_a4rscdmc20_s3_30k_1203:
+    name: A4-RS-CDM-C20
+    description: Tres tomates con el corte a 20 mm del fruto. Probado en el robot real (21/36)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s3_30k_1203
+    started: null
+    saved: 2026-12-03 14:57
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmc20_s3_30k_1203
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 3
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 20
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      mirror_cameras: []
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20_s3_30k_1203/wandb/offline-run-20261203_112424-p9oi6ppg/files
+      wandb_id: p9oi6ppg
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3c20_10hz-594ep-h16-1203
+  robot_learning_tutorial/cut_a4rscdmc20m_s1_30k_1203:
+    name: A4-RS-CDM-C20-M
+    description: C20 con el encoder base compartido en espejo
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20m_s1_30k_1203
+    started: null
+    saved: 2026-12-03 17:02
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmc20m_s1_30k_1203
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 20
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      mirror_cameras: [base_left_rgb, base_right_rgb]
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmc20m_s1_30k_1203/wandb/offline-run-20261203_123522-b4pss4b9/files
+      wandb_id: b4pss4b9
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3c20_10hz-594ep-h16-1203
+  robot_learning_tutorial/cut_a4rscdmdob_s1_30k_1201:
+    name: A4-RS-CDM-DOB
+    description: Dropout de las 2 cámaras base (perdía rendimiento normal)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmdob_s1_30k_1201
+    started: null
+    saved: 2026-12-01 19:43
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmdob_s1_30k_1201
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: [base_left_rgb, base_right_rgb]
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmdob_s1_30k_1201/wandb/offline-run-20261201_163103-cdvce5oz/files
+      wandb_id: cdvce5oz
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1201
+  robot_learning_tutorial/cut_a4rscdmm_s1_30k_1203:
+    name: A4-RS-CDM-M
+    description: 'Encoder base compartido en espejo: robusto a perder base_right'
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmm_s1_30k_1203
+    started: null
+    saved: 2026-12-03 11:39
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmm_s1_30k_1203
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 20
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      mirror_cameras: [base_left_rgb, base_right_rgb]
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmm_s1_30k_1203/wandb/offline-run-20261203_081439-000pb6tz/files
+      wandb_id: 000pb6tz
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1203
+  robot_learning_tutorial/cut_a4rscdms_s1_30k_1128:
+    name: A4-RS-CDMS
+    description: El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdms_s1_30k_1128
+    started: null
+    saved: 2026-11-30 01:54
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdms_s1_30k_1128
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdms_s1_30k_1128/wandb/offline-run-20261129_193433-94ulfy4z/files
+      wandb_id: 94ulfy4z
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1130
+  robot_learning_tutorial/cut_a4rscdms_s2_30k_1128:
+    name: A4-RS-CDMS
+    description: El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdms_s2_30k_1128
+    started: null
+    saved: 2026-11-30 01:49
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdms_s2_30k_1128
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 2
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: true
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdms_s2_30k_1128/wandb/offline-run-20261129_193418-o7erno5g/files
+      wandb_id: o7erno5g
+    dataset: splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints, splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3-594ep-h16-1130
+  robot_learning_tutorial/cut_a4rscdmt3_s1_30k_1201:
+    name: A4-RS-CDM-T3
+    description: Demos con tres tomates reales
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmt3_s1_30k_1201
+    started: null
+    saved: 2026-12-01 10:37
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmt3_s1_30k_1201
+      name: ''
+      description: ''
+      output_root: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+      dataset_root: ~/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: []
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmt3_s1_30k_1201/wandb/offline-run-20261201_072842-vu5uzi4u/files
+      wandb_id: vu5uzi4u
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3_10hz-594ep-h16-1201
+  robot_learning_tutorial/cut_a4rscdmt3do_s1_30k_1201:
+    name: A4-RS-CDM-T3-DO
+    description: Tres tomates reales + dropout de las 3 cámaras
+    notes: ''
+    path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmt3do_s1_30k_1201
+    started: null
+    saved: 2026-12-01 10:37
+    finished: true
+    policy: diffusion
+    cameras: [base_left_rgb, base_right_rgb, wrist_rgb]
+    n_obs_steps: 2
+    horizon: 16
+    n_action_steps: 8
+    resize_shape: null
+    crop_shape: null
+    vision_backbone: resnet18
+    checkpoint_steps: []
+    train_config:
+      model_name: cut_a4rscdmt3do_s1_30k_1201
+      name: ''
+      description: ''
+      output_root: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial
+      device: cuda
+      dataset_id: local/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+      dataset_root: /home/usuario/lerobot/splatsim_test_data/splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+      cameras: null
+      arrangement: 3cam
+      n_obs_steps: 2
+      horizon: 16
+      n_action_steps: 8
+      resize_shape: null
+      pretrained_backbone: null
+      group_norm: true
+      seed: 1
+      lr_scheduler: true
+      lr_warmup_steps: 500
+      ema: true
+      ema_power: 0.75
+      ema_max_decay: 0.9999
+      training_steps: 30000
+      batch_size: 32
+      grad_accumulation: 2
+      num_workers: 12
+      prefetch_factor: 1
+      image_augmentation: true
+      color_augmentation: true
+      sharpness_augmentation: false
+      camera_dropout: [base_left_rgb, base_right_rgb, wrist_rgb]
+      camera_dropout_p: 0.3
+      relative_actions: true
+      torch_compile: true
+      init_from: null
+      extra_datasets: []
+      mix_weights: []
+      lr: null
+      objective: diffusion
+      flow_steps: 10
+      log_freq: 1
+      resume_every: 1000
+      save_freq: 30000
+      push_to_hub: false
+      hub_user: LuEduSoHu
+      wandb: true
+      wandb_project: splatsim-diffusion
+      wandb_entity: null
+      wandb_mode: offline
+      wandb_log_freq: 10
+      wandb_run: /home/usuario/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cut_a4rscdmt3do_s1_30k_1201/wandb/offline-run-20261201_073217-hd0v1ugo/files
+      wandb_id: hd0v1ugo
+    dataset: splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3_3cam_joints
+    dataset_match: stats
+    same_stats_datasets: [splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_m87_wrist_joints,
+      splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_3cam_joints, splatsim_xarm5_lite_10fps_261127_cutr3hb3_rs3fb_wrist_joints,
+      splatsim_xarm5_lite_10fps_261201_cutr3hb3_m87t3c20_3cam_joints]
+    suggested_name: 3cam-cut_r3h_b3_m87t3_10hz-594ep-h16-1201
   robot_learning_tutorial/cutl_a4j_s1_30k_1120:
-    name: ''
-    description: ''
+    name: DP-C400-L
+    description: A4-J con C400 renderizado con hoja en la muñeca (0–75 %)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutl_a4j_s1_30k_1120
     started: null
@@ -3653,8 +6969,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261118_cut400_4cam_joints]
     suggested_name: 3cam-cut_400leaf_10hz-393ep-h16-1121
   robot_learning_tutorial/cutl_a4j_s2_30k_1120:
-    name: ''
-    description: ''
+    name: DP-C400-L
+    description: A4-J con C400 renderizado con hoja en la muñeca (0–75 %)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutl_a4j_s2_30k_1120
     started: null
@@ -3720,8 +7036,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261118_cut400_4cam_joints]
     suggested_name: 3cam-cut_400leaf_10hz-393ep-h16-1121
   robot_learning_tutorial/cutl_a4j_s3_30k_1120:
-    name: ''
-    description: ''
+    name: DP-C400-L
+    description: A4-J con C400 renderizado con hoja en la muñeca (0–75 %)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutl_a4j_s3_30k_1120
     started: null
@@ -3787,8 +7103,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261118_cut400_4cam_joints]
     suggested_name: 3cam-cut_400leaf_10hz-393ep-h16-1121
   robot_learning_tutorial/cutr_a4j_s1_30k_1119:
-    name: ''
-    description: ''
+    name: DP-C400-R
+    description: A4-J con C400-R (filo real a 26–34 mm del pivote)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutr_a4j_s1_30k_1119
     started: null
@@ -3854,8 +7170,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-cut_real_400-396ep-h16-1119
   robot_learning_tutorial/cutr_a4j_s2_30k_1119:
-    name: ''
-    description: ''
+    name: DP-C400-R
+    description: A4-J con C400-R (filo real a 26–34 mm del pivote)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutr_a4j_s2_30k_1119
     started: null
@@ -3919,8 +7235,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-cut_real_400-396ep-h16-1119
   robot_learning_tutorial/cutr_a4j_s3_30k_1119:
-    name: ''
-    description: ''
+    name: DP-C400-R
+    description: A4-J con C400-R (filo real a 26–34 mm del pivote)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/cutr_a4j_s3_30k_1119
     started: null
@@ -3986,8 +7302,9 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-cut_real_400-396ep-h16-1119
   robot_learning_tutorial/diffusion:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion
     started: null
@@ -4008,8 +7325,9 @@ models:
     same_stats_datasets: ['0513_1242', '0513_1715']
     suggested_name: 1cam-unknown-52ep-h64-0514
   robot_learning_tutorial/diffusion_0528_1804:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0528_1804
     started: 2026-05-28 18:04
@@ -4030,8 +7348,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-102ep-h64-0528
   robot_learning_tutorial/diffusion_0601_1755:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0601_1755
     started: 2026-06-01 17:55
@@ -4052,8 +7371,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-102ep-h64-0601
   robot_learning_tutorial/diffusion_0602_0230:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0602_0230
     started: 2026-06-02 02:30
@@ -4074,8 +7394,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-102ep-h64-0602
   robot_learning_tutorial/diffusion_0602_1917:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0602_1917
     started: 2026-06-02 19:17
@@ -4096,8 +7417,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-202ep-h64-0602
   robot_learning_tutorial/diffusion_0603_1702:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0603_1702
     started: 2026-06-03 17:02
@@ -4118,8 +7440,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-303ep-h64-0603
   robot_learning_tutorial/diffusion_0604_1706:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0604_1706
     started: 2026-06-04 17:06
@@ -4140,8 +7463,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-303ep-h64-0604
   robot_learning_tutorial/diffusion_0605_1802:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0605_1802
     started: 2026-06-05 18:02
@@ -4162,8 +7486,9 @@ models:
     same_stats_datasets: ['0605_1723', '060_1723', 060_1723/splatsim_lerobot_splatsim_10fps_260605_1724]
     suggested_name: 2cam-unknown-401ep-h64-0605
   robot_learning_tutorial/diffusion_0610_0210:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0610_0210
     started: 2026-06-10 02:10
@@ -4184,8 +7509,9 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_260616_0234]
     suggested_name: 1cam-unknown-401ep-h64-0610
   robot_learning_tutorial/diffusion_0616_0234:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0616_0234
     started: 2026-06-16 02:34
@@ -4206,8 +7532,9 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_260610_0210]
     suggested_name: 1cam-unknown-401ep-h64-0616
   robot_learning_tutorial/diffusion_0617_0248:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0617_0248
     started: 2026-06-17 02:48
@@ -4228,8 +7555,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-201ep-h64-0617
   robot_learning_tutorial/diffusion_0617_1732:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0617_1732
     started: 2026-06-17 17:32
@@ -4250,8 +7578,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-301ep-h64-0617
   robot_learning_tutorial/diffusion_0618_1445:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0618_1445
     started: 2026-06-18 14:45
@@ -4272,8 +7601,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-302ep-h64-0618
   robot_learning_tutorial/diffusion_0619_1723:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0619_1723
     started: 2026-06-19 17:23
@@ -4294,8 +7624,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-351ep-h64-0619
   robot_learning_tutorial/diffusion_0623_0204:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0623_0204
     started: 2026-06-23 02:04
@@ -4316,8 +7647,9 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_260622_1924]
     suggested_name: 2cam-unknown-362ep-h64-0623
   robot_learning_tutorial/diffusion_0704_1501:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0704_1501
     started: 2026-07-04 15:01
@@ -4338,8 +7670,9 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-400ep-h64-0704
   robot_learning_tutorial/diffusion_0726_1024:
-    name: ''
-    description: ''
+    name: GELLO inicial
+    description: Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin
+      train_config; solo historia
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_0726_1024
     started: 2026-07-26 10:24
@@ -4360,8 +7693,8 @@ models:
     same_stats_datasets: []
     suggested_name: 2cam-unknown-201ep-h64-0726
   robot_learning_tutorial/diffusion_1021_1640:
-    name: ''
-    description: ''
+    name: 3plants sin espejo
+    description: Las 206 demos GELLO de 3plants sin espejo (21-oct), referencia de los modelos 3plants del 11-nov
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/diffusion_1021_1640
     started: 2026-10-21 16:40
@@ -4382,8 +7715,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261020_2010_240x320]
     suggested_name: 2cam-3plants_mirrored-206ep-h64-1021
   robot_learning_tutorial/flow_a4j_s1_30k_1120:
-    name: ''
-    description: ''
+    name: FP-C400
+    description: 'Política de flujo con C400 (descartada: 15 % contra 33 % de DP)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/flow_a4j_s1_30k_1120
     started: null
@@ -4449,8 +7782,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1120
   robot_learning_tutorial/flow_a4j_s2_30k_1120:
-    name: ''
-    description: ''
+    name: FP-C400
+    description: 'Política de flujo con C400 (descartada: 15 % contra 33 % de DP)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/flow_a4j_s2_30k_1120
     started: null
@@ -4516,8 +7849,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1120
   robot_learning_tutorial/flow_a4j_s3_30k_1120:
-    name: ''
-    description: ''
+    name: FP-C400
+    description: 'Política de flujo con C400 (descartada: 15 % contra 33 % de DP)'
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/flow_a4j_s3_30k_1120
     started: null
@@ -4583,8 +7916,8 @@ models:
     same_stats_datasets: [splatsim_xarm5_lite_10fps_261120_cut400leaf_4cam_joints]
     suggested_name: 3cam-cut_400-393ep-h16-1120
   robot_learning_tutorial/flowr_a4j_s1_30k_1119:
-    name: ''
-    description: ''
+    name: FP-C400-R
+    description: Política de flujo con C400-R
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/flowr_a4j_s1_30k_1119
     started: null
@@ -4650,8 +7983,8 @@ models:
     same_stats_datasets: []
     suggested_name: 3cam-cut_real_400-396ep-h16-1120
   robot_learning_tutorial/flowr_a4j_s2_30k_1119:
-    name: ''
-    description: ''
+    name: FP-C400-R
+    description: Política de flujo con C400-R
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/flowr_a4j_s2_30k_1119
     started: null
@@ -4718,7 +8051,7 @@ models:
     suggested_name: 3cam-cut_real_400-396ep-h16-1120
   robot_learning_tutorial/gello_benjamin_200_2cam_1106_1648:
     name: gello benjamin 200 2cam
-    description: ''
+    description: 200 demos GELLO sin hojas; referencia para las comparaciones con hojas
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/gello_benjamin_200_2cam_1106_1648
     started: 2026-11-06 16:48
@@ -4745,7 +8078,7 @@ models:
     suggested_name: 2cam-test_viser-200ep-h64-1106
   robot_learning_tutorial/leaves_1cam_1110_0636:
     name: leaves 1cam
-    description: ''
+    description: Hojas 2C solo con la cámara base
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/leaves_1cam_1110_0636
     started: 2026-11-10 06:36
@@ -4801,7 +8134,7 @@ models:
     suggested_name: 2cam-test_viser-200ep-h64-1111
   robot_learning_tutorial/leaves_2cam_20hz_1110_0636:
     name: leaves 2cam 20hz
-    description: ''
+    description: Las mismas 200 demos a 20 Hz, H/A 128/64 (mismos segundos)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/leaves_2cam_20hz_1110_0636
     started: 2026-11-10 06:36
@@ -4828,7 +8161,7 @@ models:
     suggested_name: 2cam-test_viser-200ep-h128-1110
   robot_learning_tutorial/leaves_2cam_aug_1110_0636:
     name: leaves 2cam aug
-    description: ''
+    description: Hojas 2C con aumento de imagen (empeoró)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/leaves_2cam_aug_1110_0636
     started: 2026-11-10 06:36
@@ -5094,7 +8427,7 @@ models:
     suggested_name: 2cam-perception_400_10hz-393ep-h16-1113
   robot_learning_tutorial/perception_planner_300_2cam_1110_0636:
     name: perception planner 300 2cam
-    description: ''
+    description: 296 demos del planificador con percepción (nube 10-nov y reentrenado local 12-nov)
     notes: ''
     path: ~/lerobot/examples/tutorial/diffusion/outputs/robot_learning_tutorial/perception_planner_300_2cam_1110_0636
     started: 2026-11-10 06:36
