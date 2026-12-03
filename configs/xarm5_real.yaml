@@ -8,9 +8,24 @@ ip: 172.16.33.89
 #home_joints: [0.0, -0.48, -0.5149, -0.6056, 0.0035]
 home_joints: [0.0, -0.4886, -0.5235, -0.2858, 0.0]
 # Safety floor: commands that would put the flange (link_eef) below this height (m above the arm's
-# base) are held at the last accepted target. Demos rarely go below 0.08 (5th pct of their lowest point,
-# median 0.23); the 26-nov A0-RS trials dove to 0-0.10 and hit the base. null = no floor.
-min_flange_z: 0.12
+# base) are held at the last accepted target. null = no floor. Was 0.12 until 2026-12-03 (blocked
+# row 1 of eval_grid_4x4); keepout below replaces it.
+min_flange_z: null
+# Keep-out volumes (splatsim/robots/xarm_real/keepout.py): commands that would put any point of the
+# arm, pruner or wrist camera (meshes of urdf below, not link_base/link1) inside are held like the
+# floor. URDF frame: origin on the J1 axis, z = 0 on the platform face, -x toward the plants, left
+# (facing the plants) = -y. Measured on 2026-12-03 with scripts/xarm5/robot/probe_workspace.py
+# (~/data/workspace_probe/261203_*: operator emergency stops) and the wrist views of the base cameras:
+# explains the 9 stops and leaves every C20 trial frame of 2-dic >= 1.7 cm clear. GELLO > Safety
+# floor (panel) turns it off while GELLO drives.
+keepout:
+  margin: 0.015               # m added to the boxes and the Kinect
+  platform: {x: [-0.33, 0.35], y: [-0.288, 0.288], min_z: 0.01}   # scan + tape (splats, 3-dic)
+  boxes:                       # D435 bodies 90 x 25 x 25 mm, centers seen from the wrist (3-dic)
+    base_left_d435: {center: [-0.155, -0.166, 0.137], rpy: [-1.569, -0.035, 1.179], size: [0.090, 0.025, 0.025]}
+    base_right_d435: {center: [-0.176, 0.238, 0.136], rpy: [-1.607, 0.0, 1.907], size: [0.090, 0.025, 0.025]}
+  trapezoids:                  # Kinect under the front edge: tape + wrist views; 7 cm tall assumed
+    kinect: {x: [-0.415, -0.35], half_width: [0.145, 0.11], y_center: 0.0, z: [-0.08, -0.01]}
 reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Robot
 # Cameras: name the policy sees (same as in the sim) -> RealSense serial and ZMQ port of its
 # camera node. serial: null = the detection order of launch_camera_nodes.py (not stable).

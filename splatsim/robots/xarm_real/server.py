@@ -26,7 +26,7 @@ class _FlangeHeight:
         import os
         import yourdfpy
         if not urdf_path or not os.path.exists(os.path.expanduser(urdf_path)):
-            raise SystemExit(f"min_flange_z / elbow_floor necesitan el URDF del brazo (urdf en configs/xarm5_real.yaml): {urdf_path}")
+            raise SystemExit(f"min_flange_z necesita el URDF del brazo (urdf en configs/xarm5_real.yaml): {urdf_path}")
         self.urdf = yourdfpy.URDF.load(os.path.expanduser(urdf_path), load_meshes=False,
                                        build_collision_scene_graph=False, load_collision_meshes=False)
         self.names = list(self.urdf.actuated_joint_names)
@@ -63,7 +63,7 @@ class XArm5RealServer(OperatorMixin):
                  home_joints=None, reset_speed: float = 0.3,
                  path: str = "~/data/bc_data/real", max_record_seconds: float = 120,
                  urdf_path: str | None = None, min_flange_z: float | None = None,
-                 elbow_floor: dict | None = None,
+                 keepout: dict | None = None,
                  camera_intrinsics: dict | None = None, camera_poses: dict | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
@@ -87,11 +87,13 @@ class XArm5RealServer(OperatorMixin):
         # un cliente (scripts/xarm5/robot/probe_workspace.py) apaga el piso hasta este instante
         # (time.monotonic) y lo renueva mientras lo necesite: si el cliente muere, vuelve solo
         self._floor_lease_until = 0.0
-        # zona del codo: {x: [min, max], y: [min, max], min_z} en xyz del URDF; con el codo (origen de
-        # link3) sobre esa zona (las cámaras base), el codo no baja de min_z. None = sin zona
-        self.elbow_floor = elbow_floor
-        needs_fk = min_flange_z is not None or elbow_floor is not None
-        self._flange_fk = _FlangeHeight(urdf_path) if needs_fk else None
+        self._flange_fk = _FlangeHeight(urdf_path) if min_flange_z is not None else None
+        # volúmenes prohibidos (splatsim/robots/xarm_real/keepout.py): plataforma, cámaras base, Kinect
+        self._keepout = None
+        if keepout:
+            from splatsim.robots.xarm_real.keepout import Keepout
+            self._keepout = Keepout(urdf_path, keepout)
+        self.has_safety_limits = self._flange_fk is not None or self._keepout is not None
         self._floor_warned = 0.0
         self.reset_speed = reset_speed
         self.path = path
@@ -127,22 +129,19 @@ class XArm5RealServer(OperatorMixin):
 
     def floor_violation(self, q) -> str | None:
         """Por qué la pose q (5 ángulos) rompe el piso de seguridad, o None si lo respeta."""
-        flange, elbow = self._flange_fk.points(q)
-        if self.min_flange_z is not None and flange[2] < self.min_flange_z:
-            return (f"brida a {flange[2] * 100:.1f} cm (mínimo {self.min_flange_z * 100:.0f} cm, "
-                    "min_flange_z)")
-        zone = self.elbow_floor
-        if (zone is not None and zone["x"][0] <= elbow[0] <= zone["x"][1]
-                and zone["y"][0] <= elbow[1] <= zone["y"][1] and elbow[2] < zone["min_z"]):
-            return (f"codo a {elbow[2] * 100:.1f} cm sobre las cámaras base (mínimo "
-                    f"{zone['min_z'] * 100:.0f} cm, elbow_floor)")
+        if self._flange_fk is not None:
+            z = self._flange_fk(q)
+            if z < self.min_flange_z:
+                return f"brida a {z * 100:.1f} cm (mínimo {self.min_flange_z * 100:.0f} cm, min_flange_z)"
+        if self._keepout is not None:
+            return self._keepout.violation(q)
         return None
 
     def _apply_floor(self, joint_state: np.ndarray) -> np.ndarray:
-        """Si el objetivo rompe el piso (brida bajo min_flange_z, o codo bajo elbow_floor sobre las
-        cámaras base), el brazo se queda en el último objetivo aceptado (o donde está); la pinza sí
+        """Si el objetivo rompe el piso (brida bajo min_flange_z, o el brazo en un volumen de keepout:
+        plataforma, cámaras base, Kinect), el brazo se queda en el último objetivo aceptado (o donde está); la pinza sí
         recibe la orden nueva."""
-        if self._flange_fk is None or not self.floor_enabled or time.monotonic() < self._floor_lease_until:
+        if not self.has_safety_limits or not self.floor_enabled or time.monotonic() < self._floor_lease_until:
             return joint_state
         why = self.floor_violation(joint_state[:5])
         if why is None:

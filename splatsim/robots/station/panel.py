@@ -183,11 +183,11 @@ class StationPanel:
                 hint="cv2 windows with base_rgb / wrist_rgb on the client's screen; the Cameras "
                      "window of this panel shows them anyway")
             self._gello_floor = None
-            if getattr(self.s, "_flange_fk", None) is not None:   # robot real con piso de seguridad
+            if getattr(self.s, "has_safety_limits", False):   # robot real con piso de seguridad
                 self._gello_floor = self.v.gui.add_checkbox(
                     "Safety floor", True,
-                    hint="Unchecked: while GELLO drives the arm, the flange may go below min_flange_z "
-                         "and the elbow below elbow_floor over the base cameras (configs/xarm5_real.yaml). "
+                    hint="Unchecked: while GELLO drives the arm, the safety limits are off: min_flange_z "
+                         "and keepout (platform, base cameras, Kinect; configs/xarm5_real.yaml). "
                          "Policies and trials always have it")
             start = self.v.gui.add_button("Start GELLO", color="green")
             stop = self.v.gui.add_button("Stop")
