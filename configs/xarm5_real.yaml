@@ -64,11 +64,17 @@ gripper:
   normal_current_ma: 900    # current at the start of every move
   current_limit_ma: 1750    # stuck: current rises current_step_ma at a time up to this (XL330 max 1750;
   current_step_ma: 100      # through the board's USB alone the fuse limits it to 500 mA: use 5 V supply)
-  profile_velocity: 120     # 0.229 rpm units: 120 = 27 rpm, ~5 s from open to closed
-  profile_acceleration: 30
+  profile_velocity: 240     # 0.229 rpm units: 240 = 55 rpm, ~2.5 s from open to closed (was 120, ~5 s)
+  profile_acceleration: 60  # 214.6 rpm/min units: reaches 55 rpm in ~0.26 s (was 30)
   escalate_seconds: 0.3     # not advancing this long: more current
   stall_seconds: 0.8        # not advancing at current_limit_ma this long: stops pushing
   binary_threshold: 0.5    # null = follows the 0-1 command; 0.1 = all open below, all closed from it (RoboHarvest)
+  # Closing: fast up to cut_zone_start (fraction of the travel, 0 open - 1 closed), then cut_velocity and
+  # current_limit_ma right away, instead of rising from normal_current_ma only after it gets stuck (~2.6 s).
+  # The force on the stem comes from the current; the slower profile is gentler on the gears at the stop.
+  # 0.6 is a guess: close on a real stem (or a 5 mm dowel) and look where it slows. null = no cut zone.
+  cut_zone_start: 0.6
+  cut_velocity: 120         # 27 rpm in the cut zone
   # --- xl330 only (python scripts/xarm5/robot/xl330_gripper.py calibrate). null = it does not move.
   open_position: null
   closed_position: null

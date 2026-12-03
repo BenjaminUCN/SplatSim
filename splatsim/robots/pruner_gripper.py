@@ -41,10 +41,13 @@ MIN_TRAVEL = 100            # menos que esto al abrir: mecanismo trabado
 CAL_CURRENT_START = 100
 CAL_CURRENT_MAX = 400
 CAL_CURRENT_STEP = 50
-CAL_VELOCITY = 30           # 0.229 rpm: 6.9 rpm
-CAL_STEP = 60               # pulsos que se adelanta el objetivo en cada muestra
+CAL_VELOCITY = 60           # 0.229 rpm: 13.7 rpm al buscar el tope de cierre (era 30, 6.9 rpm)
+CAL_STEP = 120              # pulsos que se adelanta el objetivo en cada muestra (800 pulsos/s)
+# Al abrir desde el tope ya se sabe cuánto falta: va más rápido, con la misma detección de un tope
+CAL_OPEN_VELOCITY = 120     # 27.5 rpm
+CAL_OPEN_STEP = 240         # 1600 pulsos/s: ~5.5 s los 766° de open_travel
 CAL_SAMPLE = 0.15           # s
-CAL_TIMEOUT = 60.0          # s por búsqueda (~25 s el recorrido completo)
+CAL_TIMEOUT = 60.0          # s por búsqueda (~12 s el recorrido completo al cerrar)
 ADVANCE = 3                 # pulsos por muestra para considerar que avanza
 
 STOP, LIMIT = "stop", "limit"
@@ -64,10 +67,14 @@ class PrunerGripper(XL330Gripper):
                  current_limit_ma: int = MAX_CURRENT_MA, current_step_ma: int = 100,
                  profile_velocity: int = 120, profile_acceleration: int = 30,
                  escalate_seconds: float = 0.3, stall_seconds: float = 0.8,
-                 binary_threshold: float | None = None, hz: float = 30.0, handlers=None,
+                 binary_threshold: float | None = None, cut_zone_start: float | None = None,
+                 cut_velocity: int | None = None, hz: float = 30.0, handlers=None,
                  sleep=time.sleep):
         """closing_direction: +1/-1, el sentido de giro del servo que cierra la pinza (None = sin
         confirmar: no hace home). profile_velocity: 0.229 rpm (120 = 27 rpm, ~5 s el recorrido).
+        cut_zone_start: fracción del cierre (0 abierta, 1 cerrada) desde la que la hoja puede estar
+        cortando: al cerrar y pasarla, el perfil baja a cut_velocity (None = el mismo) y la corriente
+        salta a current_limit_ma sin esperar a que se trabe. None = sin zona de corte.
         handlers, sleep: para las pruebas sin hardware."""
         super().__init__(port=port, dxl_id=dxl_id, baudrate=baudrate,
                          current_limit_ma=current_limit_ma, profile_velocity=profile_velocity,
@@ -80,6 +87,9 @@ class PrunerGripper(XL330Gripper):
         self.current_step_ma = int(current_step_ma)
         self.escalate_seconds = escalate_seconds
         self.binary_threshold = binary_threshold
+        self.cut_zone_start = cut_zone_start
+        self.cut_velocity = cut_velocity
+        self._in_cut_zone = False
         self._sleep = sleep
         self._cancel = threading.Event()
         self._current_now = self.normal_current_ma
@@ -89,7 +99,8 @@ class PrunerGripper(XL330Gripper):
     def from_config(cls, cfg: dict) -> "PrunerGripper":
         keys = ("port", "dxl_id", "baudrate", "closing_direction", "open_travel", "max_close_search",
                 "normal_current_ma", "current_limit_ma", "current_step_ma", "profile_velocity",
-                "profile_acceleration", "escalate_seconds", "stall_seconds", "binary_threshold")
+                "profile_acceleration", "escalate_seconds", "stall_seconds", "binary_threshold",
+                "cut_zone_start", "cut_velocity")
         return cls(**{k: cfg[k] for k in keys if cfg.get(k) is not None})
 
     def _not_ready_reason(self) -> str:
@@ -188,7 +199,8 @@ class PrunerGripper(XL330Gripper):
             if result == LIMIT:
                 raise GripperError(f"no closing stop within {degrees(self.max_close_search)} of servo: "
                                    "check that the pinion meshes with the sector")
-            result, open_end = self._search(-d, self.open_travel)
+            self._write(ADDR_PROFILE_VELOCITY, 4, CAL_OPEN_VELOCITY)
+            result, open_end = self._search(-d, self.open_travel, CAL_OPEN_STEP)
             travel = abs(closed_stop - open_end)
             if travel < MIN_TRAVEL:
                 raise GripperError(f"barely opened ({degrees(travel)}): jammed mechanism or too little "
@@ -205,13 +217,14 @@ class PrunerGripper(XL330Gripper):
             self._sync_to_present()
             self._sent = None
             self._hold_request = False
+            self._in_cut_zone = False
             self._stall_since = None
             self._failures = 0
             self.stalled = False
         print(f"[Pruner] open {self.open_position}, closed {self.closed_position}: "
               f"travel {degrees(self.closed_position - self.open_position)}")
 
-    def _search(self, direction: int, max_travel: int) -> tuple[str, int]:
+    def _search(self, direction: int, max_travel: int, step: int = CAL_STEP) -> tuple[str, int]:
         """Avanza a pasos cortos hasta no poder seguir, subiendo la corriente cada vez que no avanza;
         sin avanzar a CAL_CURRENT_MAX es un tope (STOP). El objetivo nunca pasa de
         inicio + direction * max_travel; llegar ahí es LIMIT. Devuelve también dónde quedó."""
@@ -222,7 +235,7 @@ class PrunerGripper(XL330Gripper):
         previous = start
         t0 = time.monotonic()
         while time.monotonic() - t0 < CAL_TIMEOUT:
-            goal = previous + direction * CAL_STEP
+            goal = previous + direction * step
             if (goal - end) * direction > 0:
                 goal = end
             self._write(ADDR_GOAL_POSITION, 4, goal)
@@ -279,15 +292,43 @@ class PrunerGripper(XL330Gripper):
             self._state = self._fraction(present)
 
     def _write_goal(self, ticks: int) -> None:
+        self._leave_cut_zone()                            # el perfil rápido antes del objetivo nuevo
         super()._write_goal(ticks)
         if self._current_now != self.normal_current_ma:   # cada objetivo nuevo parte con poca fuerza
             self._set_current(self.normal_current_ma)
+
+    def _update_cut_zone(self, present: int) -> None:
+        """Cerrando y ya en la zona de corte: perfil cut_velocity y toda la corriente (la fuerza en el
+        tallo la pone la corriente; el perfil más lento cuida los engranajes al topar). Al llegar o al
+        recibir otro objetivo vuelve al perfil y la corriente normales."""
+        if self.cut_zone_start is None or not self.calibrated:
+            return
+        pushing = abs(self._goal + self._turn - present) > POSITION_TOLERANCE
+        closing = self._sent is not None and self._sent > self._state
+        if self._in_cut_zone:
+            if not pushing:
+                self._leave_cut_zone()
+            return
+        if pushing and closing and self._state >= self.cut_zone_start:
+            self._in_cut_zone = True
+            if self.cut_velocity is not None:
+                self._write(ADDR_PROFILE_VELOCITY, 4, int(self.cut_velocity))
+                self._write(ADDR_GOAL_POSITION, 4, self._goal + self._turn)   # aplica el perfil nuevo
+            self._set_current(self.current_limit_ma)
+
+    def _leave_cut_zone(self) -> None:
+        if not self._in_cut_zone:
+            return
+        self._in_cut_zone = False
+        if self.cut_velocity is not None:
+            self._write(ADDR_PROFILE_VELOCITY, 4, self.profile_velocity)
 
     def _watch_stall(self, now: float, present: int, velocity: int) -> None:
         """Sin avanzar: sube la corriente cada escalate_seconds; ya en current_limit_ma, tras
         stall_seconds deja de empujar."""
         if self.stalled:
             return
+        self._update_cut_zone(present)
         pushing = abs(self._goal + self._turn - present) > POSITION_TOLERANCE
         if not pushing and self._current_now != self.normal_current_ma:
             self._set_current(self.normal_current_ma)     # llegó: sostiene sin recalentar el motor

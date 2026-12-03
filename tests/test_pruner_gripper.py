@@ -215,6 +215,32 @@ class TestCutting(unittest.TestCase):
         run(p, s, 10.0, t0=20.0)
         self.assertEqual(s.t[132], p.open_position)
 
+    def test_cut_zone_slows_down_with_full_current(self):
+        s = FakePruner()
+        p = make(s, profile_velocity=240, cut_zone_start=0.6, cut_velocity=120)
+        p.recover()
+        run(p, s, 5.0)
+        self.assertEqual(s.t[112], 240)
+        seen = []
+        p.command(1.0)
+        t = 10.0
+        while t < 20.0:
+            if p._ready:
+                p._tick(t)
+            seen.append((p._state, s.t[112], s.t[102]))
+            t += 0.05
+        fast = [v for state, v, _ in seen if state < 0.55]
+        zone = [(v, c) for state, v, c in seen if 0.65 < state < 0.95]
+        self.assertTrue(fast and all(v == 240 for v in fast))
+        self.assertTrue(zone and all(v == 120 and c == p.current_limit_ma for v, c in zone))
+        self.assertEqual(s.t[132], p.closed_position)
+        self.assertEqual(s.t[112], 240)                      # llegó: perfil normal
+        self.assertEqual(s.t[102], p.normal_current_ma)      # y sostiene con poca corriente
+        p.command(0.0)
+        run(p, s, 10.0, t0=20.0)
+        self.assertEqual(s.t[132], p.open_position)
+        self.assertEqual(s.t[112], 240)
+
     def test_binary_threshold(self):
         s = FakePruner()
         p = make(s, binary_threshold=0.1)

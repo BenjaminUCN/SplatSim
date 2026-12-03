@@ -61,6 +61,9 @@ class Args:
     trials_per_position: int = 3
     trial_seconds: float = 15.0   # duración de cada ensayo, en tiempo simulado
     positions: tuple[int, ...] | None = None  # índices de la grilla a usar (por defecto todos)
+    # robot real: recorre la grilla en zigzag (fila por fila en z, alternando el sentido en y), para mover
+    # el tomate a la posición vecina en vez de cruzar la fila. None = sí en el robot real, no en el sim
+    zigzag: bool | None = None
     grid_path: str = "configs/apple_grid.yaml"
     output_dir: str = "~/data/policy_trials"
     robot_port: int = 6001
@@ -192,6 +195,18 @@ def pregrasp_q(kin, tomato, point, seed, back: float, pitch_deg: float) -> list[
     return None
 
 
+def zigzag_order(apple_grid, positions) -> list[int]:
+    """positions agrupadas por fila (z al mm, en el orden en que aparece cada fila) y dentro de cada fila
+    ordenadas por y, en sentido alterno: 4 5 6 7 8 9 10 11 de una grilla 4x4 -> 4 5 6 7 11 10 9 8."""
+    rows: dict[float, list[int]] = {}
+    for p in positions:
+        rows.setdefault(round(float(apple_grid[p][2]), 3), []).append(p)
+    order = []
+    for i, row in enumerate(rows.values()):
+        order += sorted(row, key=lambda p: float(apple_grid[p][1]), reverse=i % 2 == 1)
+    return order
+
+
 def grid_index(apple_grid, pos, tol: float = 0.01) -> int:
     """Índice de la grilla más cercano a pos si está a menos de tol (m), si no -1."""
     if not apple_grid:
@@ -231,7 +246,7 @@ def track_summary(camera: str, samples: list[tuple[float, float | None]],
 
 
 PRUNER_OPEN_FRACTION = 0.05   # robot real: cortadora abierta bajo esto antes de partir un ensayo
-PRUNER_OPEN_SECONDS = 12.0     # de cerrada a abierta tarda ~5 s (profile_velocity 120)
+PRUNER_OPEN_SECONDS = 12.0     # de cerrada a abierta tarda ~2.5 s (profile_velocity 240)
 
 
 def open_pruner(robot) -> bool:
@@ -452,7 +467,10 @@ def main(args: Args) -> None:
             here = tuple(float(v) for v in robot.get_observations()[APPLE_KEY])
         positions = [grid_index(apple_grid, here) if here else -1]
     else:
-        positions = args.positions if args.positions is not None else range(len(apple_grid))
+        positions = list(args.positions if args.positions is not None else range(len(apple_grid)))
+        if args.zigzag if args.zigzag is not None else manual:
+            positions = zigzag_order(apple_grid, positions)
+            print(f"[Trials] Orden en zigzag: {' '.join(map(str, positions))}")
     targets = list(args.occlusion_targets) if args.occlusion_targets and not manual else [None]
     total = len(positions) * len(targets) * args.trials_per_position
     fields = ["pos_idx", "trial", "x", "y", "z", "folder", "frames", "final_dist", "min_dist",
