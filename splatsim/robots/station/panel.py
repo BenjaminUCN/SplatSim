@@ -1064,6 +1064,8 @@ class StationPanel:
                     format="jpeg", visible=show.value)
                 show.on_update(lambda _, s=show, i=image: setattr(i, "visible", s.value))
                 self._previews[name] = (show, image)
+            if getattr(self.s, "camera_config_path", None):
+                self._build_camera_setup_gui()
         panel.dock_left()
         panel.set_width(PREVIEW_PANEL_WIDTH)
 
@@ -1074,6 +1076,110 @@ class StationPanel:
             selected = arrangements[arrangement.value]
             for name, check in checks.items():
                 check.value = name in selected
+
+    # ── qué RealSense va con cada nombre (robot real) ────────────────────────
+    def _build_camera_setup_gui(self):
+        """Por nombre de cámara: cuál RealSense conectada (serial, modelo, USB, puerto físico) y si se
+        gira; Save escribe configs/xarm5_real.yaml y Save & restart nodes relanza los camera nodes, así
+        las vistas de arriba muestran enseguida la nueva asignación (splatsim/robots/xarm_real/camera_setup.py)."""
+        from splatsim.robots.xarm_real import camera_setup as cs
+        self._cs = cs
+        path = self.s.camera_config_path
+        assigned = cs.read_assignments(path)
+        with self.v.gui.add_folder("Camera setup", expand_by_default=False):
+            self.v.gui.add_markdown(f"*Which RealSense goes with each name, saved in `{path}`. Cameras "
+                                    "are matched by serial: moving one to another USB port changes nothing.*")
+            self._cs_devices = self.v.gui.add_markdown("")
+            self._cs_rows = {}
+            for name, a in assigned.items():
+                dd = self.v.gui.add_dropdown(f"{name} ({a['port']})", [self._cs_label(a["serial"], [])],
+                                             hint="RealSense serial · model · USB · physical port")
+                flip = self.v.gui.add_checkbox(f"{name} upside down", a["flip"],
+                                               hint="Mounted upside down: the node rotates the image 180°")
+                self._cs_rows[name] = (dd, flip)
+            detect = self.v.gui.add_button("Detect cameras", icon=viser.Icon.REFRESH)
+            save = self.v.gui.add_button_group("Apply", ["Save", "Save & restart nodes"])
+            self._cs_status = self.v.gui.add_markdown("")
+        self._cs_list = []
+        detect.on_click(lambda _: threading.Thread(target=self._cs_detect, daemon=True).start())
+        save.on_click(lambda e: threading.Thread(target=self._cs_save, args=(e.target.value != "Save",),
+                                                 daemon=True).start())
+        threading.Thread(target=self._cs_detect, daemon=True).start()
+
+    @staticmethod
+    def _cs_label(serial, devices) -> str:
+        if serial is None:
+            return "auto (detection order)"
+        d = next((d for d in devices if d["serial"] == serial), None)
+        if d is None:
+            return f"{serial} · not connected"
+        return f"{serial} · {d['model']} · USB {d['usb']} · port {d['port']}"
+
+    def _cs_detect(self):
+        cs = self._cs
+        self._cs_devices.content = "*Detecting…*"
+        try:
+            devices = cs.list_realsense()
+        except Exception as e:                                         # noqa: BLE001
+            self._cs_devices.content = f"**Detection failed**: {e}"
+            return
+        self._cs_list = devices
+        assigned = cs.read_assignments(self.s.camera_config_path)
+        owner = {a["serial"]: n for n, a in assigned.items()}
+        lines = []
+        for d in devices:
+            warn = " ⚠ **USB 2**: check the cable/port" if not d["usb"].startswith("3") else ""
+            lines.append(f"- `{d['port']}` {d['model']} {d['serial']} USB {d['usb']} → "
+                         f"{owner.get(d['serial'], '*unassigned*')}{warn}")
+        missing = [f"{n} ({a['serial']})" for n, a in assigned.items()
+                   if a["serial"] and a["serial"] not in {d["serial"] for d in devices}]
+        if missing:
+            lines.append(f"- ⚠ **not connected**: {', '.join(missing)}")
+        nodes = cs.node_pids()
+        lines.append(f"- camera nodes: {'running' if nodes else '**not running**'}")
+        self._cs_devices.content = "  \n".join(lines) or "No RealSense connected"
+        for name, (dd, flip) in self._cs_rows.items():
+            current = assigned[name]["serial"]
+            options = [self._cs_label(d["serial"], devices) for d in devices]
+            label = self._cs_label(current, devices)
+            if label not in options:
+                options.append(label)
+            options.append(self._cs_label(None, devices))
+            dd.options = options
+            dd.value = label
+            flip.value = assigned[name]["flip"]
+
+    def _cs_save(self, restart: bool):
+        cs, path = self._cs, self.s.camera_config_path
+        before = cs.read_assignments(path)
+        changes = {}
+        for name, (dd, flip) in self._cs_rows.items():
+            serial = None if dd.value.startswith("auto") else dd.value.split(" · ")[0]
+            changes[name] = {"serial": serial, "flip": bool(flip.value)}
+        try:
+            done = cs.save_assignments(path, changes)
+        except (ValueError, OSError) as e:
+            self._cs_status.content = f"**Not saved**: {e}"
+            return
+        moved = [n for n in changes if changes[n]["serial"] != before[n]["serial"]]
+        notes = ["Saved: " + "; ".join(done) if done else "Nothing changed in the file"]
+        if moved:
+            notes.append(f"⚠ intrinsics and pose of {', '.join(moved)} in the yaml were measured with the "
+                         "camera it had before: recalibrate if the camera itself changed")
+        if restart:
+            self._cs_status.content = "  \n".join(notes + ["*Restarting camera nodes…*"])
+            try:
+                notes.append(cs.restart_nodes(path))
+            except Exception as e:                                     # noqa: BLE001
+                notes.append(f"**Restart failed**: {e}")
+            time.sleep(4.0)
+            tail = cs.log_tail()
+            if tail:
+                notes.append("```\n" + tail + "\n```")
+        elif done:
+            notes.append("Restart the camera nodes to apply it")
+        self._cs_status.content = "  \n".join(notes)
+        self._cs_detect()
 
     # ── tomate a mano (robot real) ───────────────────────────────────────────
     def _build_target_gui(self):
@@ -1186,7 +1292,13 @@ class StationPanel:
         names = [name for name, (show, _) in self._previews.items() if show.value]
         if not names:
             return
-        images = self.s.preview_images(names, max_age=2 * PREVIEW_PERIOD)
+        try:
+            images = self.s.preview_images(names, max_age=2 * PREVIEW_PERIOD)
+        except TimeoutError as e:
+            # camera node caído o reiniciándose (Camera setup): no tumba el lazo del servidor
+            print(f"[Panel] {e}")
+            self._last_preview = time.monotonic() + 3.0
+            return
         for name, img in images.items():
             img = self._draw_target(name, img)
             self._previews[name][1].image = img[::2, ::2]

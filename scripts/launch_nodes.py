@@ -272,7 +272,8 @@ def launch_robot_server(args: Args):
             min_flange_z=cfg.get("min_flange_z"), keepout=cfg.get("keepout"),
             camera_intrinsics={name: cam.get("intrinsics")
                                for name, cam in (cfg.get("cameras") or {}).items()},
-            camera_poses={name: cam.get("pose") for name, cam in (cfg.get("cameras") or {}).items()})
+            camera_poses={name: cam.get("pose") for name, cam in (cfg.get("cameras") or {}).items()},
+            config_path=args.real_config)
 
     else:
         if args.robot == "xarm":

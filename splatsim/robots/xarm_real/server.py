@@ -64,7 +64,8 @@ class XArm5RealServer(OperatorMixin):
                  path: str = "~/data/bc_data/real", max_record_seconds: float = 120,
                  urdf_path: str | None = None, min_flange_z: float | None = None,
                  keepout: dict | None = None,
-                 camera_intrinsics: dict | None = None, camera_poses: dict | None = None):
+                 camera_intrinsics: dict | None = None, camera_poses: dict | None = None,
+                 config_path: str | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
         self.robot = robot
@@ -79,6 +80,8 @@ class XArm5RealServer(OperatorMixin):
         self.camera_intrinsics = {k: v for k, v in (camera_intrinsics or {}).items() if v}
         # cámara fija -> {xyz, rpy} en el mundo (base del brazo), para la misma grilla
         self.camera_poses = {k: v for k, v in (camera_poses or {}).items() if v}
+        # configs/xarm5_real.yaml: el panel cambia ahí qué RealSense va con cada nombre (camera_setup.py)
+        self.camera_config_path = config_path
         # piso de seguridad: no acepta objetivos con la brida (link_eef) bajo esta altura (m, desde la
         # base del brazo); None = sin piso. La cinemática sale del URDF del panel
         self.min_flange_z = min_flange_z
