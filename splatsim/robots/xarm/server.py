@@ -10,7 +10,7 @@ import numpy as np
 
 from splatsim.utils.render.camera_setup import base_camera_poses
 from splatsim.utils.render.occlusion import fruit_indices, measure_camera
-from splatsim.utils.scene.scene_variation import turn_about_own_z
+from splatsim.utils.scene.scene_variation import tilt_about_point, turn_about_own_z
 from splatsim.utils.robot_splat_render_utils import get_curr_link_states
 
 # antes que gaussian_renderer: importar gaussian_splatting agrega su carpeta al path
@@ -18,11 +18,13 @@ from .sim_base import XArm5SimBase  # noqa: I001
 from gaussian_renderer import render  # noqa: E402
 
 from .apple import AppleController
+from .flex_base import FlexibleBase
 from .peduncle import PeduncleCutter
 from .cameras import AppleCamera, BaseCamera, WristCamera
 from splatsim.robots.joint_controller import ControllerGains, JointController
 
 from .config import (
+    APPLE_NAME,
     IDLE_STEP_AFTER,
     MAX_REALTIME_STEP,
     LOW_LEVEL_HZ,
@@ -52,7 +54,7 @@ from .trail import EETrail
 
 class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
     # métodos que el cliente puede llamar por ZMQ además de los de ZMQRobotServer
-    REMOTE_METHODS = ("reset_robot", "start_recording", "stop_recording", "get_preview",
+    REMOTE_METHODS = ("reset_robot", "set_tomato_tilt", "start_recording", "stop_recording", "get_preview",
                       "set_control_mode", "operator_prompt", "operator_answer", "measure_occlusion",
                       "place_trial_leaf", "robot_urdf", "set_camera_jitter", "set_background_leaves")
 
@@ -60,6 +62,8 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
                  show_apple_window: bool = True, control_hz: int = CONTROL_HZ,
                  gui: str = "viser", panel_port: int = 8080, control_mode: str = "position",
                  sim_clock: str = "fixed", occluders: str | None = None, trail: bool = False,
+                 flex_base_hz: float = 0.0, flex_base_zeta: float = 0.03, flex_base_gain: float = 1.0,
+                 shaper_hz: float = 0.0, shaper_zeta: float = 0.03,
                  **kwargs):
         """gui: "viser" (panel web en http://localhost:<panel_port>), "pybullet"
         (sliders y botones de PyBullet; --move_apple agrega los de la manzana) o "none" (sin
@@ -74,7 +78,10 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
         scripts/xarm5/recordings/render_recordings.py.
         occluders: archivo con hojas recortadas del splat que se agregan a la escena (ver
         splatsim/robots/xarm/occluders.py); None = ninguna.
-        trail: dibuja el recorrido del efector durante cada grabación (líneas de PyBullet)."""
+        trail: dibuja el recorrido del efector durante cada grabación (líneas de PyBullet).
+        flex_base_hz: > 0 simula la base flexible del robot real (splatsim/robots/xarm/flex_base.py) con
+        ese modo, amortiguamiento flex_base_zeta y ganancia flex_base_gain; 0 = base rígida.
+        shaper_hz / shaper_zeta: input shaper ZV del modo vtrack (joint_controller.py); 0 = sin shaper."""
         if sim_clock not in SIM_CLOCKS:
             raise ValueError(f"sim_clock debe ser uno de {SIM_CLOCKS}, no {sim_clock!r}")
         self.sim_clock = sim_clock
@@ -88,7 +95,8 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
         self.steps_per_tick = round((1 / LOW_LEVEL_HZ) / SIM_DT)
         # en sim el tope por tick es más holgado que en el xArm real (ver SIM_MAX_DELTA)
         self.joint_ctrl = JointController(control_mode, 1 / control_hz,
-                                          ControllerGains(max_delta=SIM_MAX_DELTA))
+                                          ControllerGains(max_delta=SIM_MAX_DELTA, shaper_hz=shaper_hz,
+                                                          shaper_zeta=shaper_zeta))
         self._holding = True             # en reposo el brazo se sostiene en su posición
         print(f"[xArm5] control_mode={control_mode}")
         print(f"[xArm5] control_hz={control_hz} → {self.steps_per_command} pasos por comando"
@@ -113,8 +121,16 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
             self, MAX_RECORD_SECONDS, RECORD_EVERY, state_only_max_seconds=TELEOP_MAX_RECORD_SECONDS)
         self.gripper = None  # se crea en setup_gripper(), que XArm5SimBase llama en su __init__
         self.occluders = None
+        self.flex_base = None            # base flexible (flex_base_hz > 0), se crea tras cargar el URDF
         self.tomato_yaw = 0.0            # restore_state gira los objetos esto alrededor de su z (rad)
+        # [inclinación, azimut] (rad): el tomate gira alrededor del punto de corte del pedúnculo; lo usan
+        # restore_state (render_recordings.py) y set_object_pose del tomate (set_tomato_tilt, ensayos)
+        self.tomato_tilt = None
         super().__init__(**kwargs)
+        if flex_base_hz > 0:
+            self.flex_base = FlexibleBase(self.pybullet_client, self.dummy_robot, flex_base_hz,
+                                          flex_base_zeta, flex_base_gain)
+            print(f"[xArm5] base flexible: {flex_base_hz} Hz, ζ={flex_base_zeta}, ganancia {flex_base_gain}")
         if occluders:
             self.occluders = OccluderSet(self, occluders)
 
@@ -177,6 +193,8 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
     def _step(self, n: int = 1) -> None:
         for _ in range(n):
             self.pybullet_client.stepSimulation()
+            if self.flex_base is not None:  # antes del gripper: la cortadora sigue a los links movidos
+                self.flex_base.update(SIM_DT)
             if self.gripper is not None:    # sin use_gripper no se crea
                 self.gripper.follow()       # gripper v4: mandíbula y bastón siguen al horn
         self.sim_steps += n
@@ -285,9 +303,18 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
             self._rt_last, self._rt_acc = time.monotonic(), 0.0
         print(f"[xArm5] sim_clock={clock}")
 
-    def set_object_pose(self, *args, **kwargs) -> None:
+    def set_tomato_tilt(self, tilt=None) -> None:
+        """[inclinación, azimut] (rad) para los próximos set_object_pose del tomate; None la quita."""
+        self.tomato_tilt = list(tilt) if tilt else None
+
+    def set_object_pose(self, object_name, position, orientation, *args, **kwargs) -> None:
+        # mismos nombres que sim_base: el servidor ZMQ la llama con **kwargs (object_name=, orientation=)
+        if self.tomato_tilt and self.peduncle is not None and object_name == APPLE_NAME:
+            position, orientation = tilt_about_point(position, orientation, self.peduncle.stem["cut"],
+                                                     *self.tomato_tilt)
+            position, orientation = np.asarray(position), np.asarray(orientation)
         with self.lock:  # también se llama desde el hilo ZMQ
-            super().set_object_pose(*args, **kwargs)
+            super().set_object_pose(object_name, position, orientation, *args, **kwargs)
             if self.peduncle is not None:   # el único objeto es el tomate
                 self.peduncle.reset()
 
@@ -554,9 +581,13 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
             for name, body in zip(self.splat_object_name_list, self.urdf_object_list):
                 if f"{name}_position" in obs:
                     orientation = obs[f"{name}_orientation"]
+                    position = obs[f"{name}_position"]
                     if self.tomato_yaw:   # el giro del episodio (render_recordings.py --variation)
                         orientation = turn_about_own_z(orientation, self.tomato_yaw)
-                    c.resetBasePositionAndOrientation(body, obs[f"{name}_position"], orientation)
+                    if self.tomato_tilt and self.peduncle is not None and name == APPLE_NAME:
+                        position, orientation = tilt_about_point(position, orientation,
+                                                                 self.peduncle.stem["cut"], *self.tomato_tilt)
+                    c.resetBasePositionAndOrientation(body, position, orientation)
 
     # ── control remoto (REMOTE_METHODS) ──────────────────────────────────────
     def reset_joint_command(self) -> np.ndarray:
@@ -573,6 +604,8 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
                 c.resetJointState(self.dummy_robot, i, target)
                 c.setJointMotorControl2(self.dummy_robot, i, c.POSITION_CONTROL,
                                         targetPosition=target, force=500)
+            if self.flex_base is not None:
+                self.flex_base.reset()
             self.close_gripper()
             self._step(settle_steps)
             self._holding = True         # el próximo comando parte de esta pose

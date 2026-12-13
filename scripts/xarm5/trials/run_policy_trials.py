@@ -129,7 +129,17 @@ class Args:
     variation_scale: float = 1.0
     variation_seed: int = 0
     tomato_yaw_deg: float = 180.0
+    # inclinación del pedúnculo (con --variation): el tomate gira hasta esto alrededor del punto de corte
+    tomato_tilt_deg: float = 0.0
     close_detector: str | None = None
+    # latencia de la inferencia (s). En el sim, sin --async_inference, el brazo sostiene el objetivo anterior
+    # round(latencia × sim_hz) pasos cada vez que la política predice un bloque nuevo, como el agente síncrono del
+    # robot real, que deja de mandar comandos mientras infiere. Con --async_inference la predicción "tarda" esos
+    # pasos mientras sigue el bloque anterior (splatsim/agents/lerobot_diffusion_agent.py). En el robot real la
+    # latencia es la verdadera: --async_inference usa un hilo y esta opción no se usa.
+    inference_latency: float = 0.0
+    async_inference: bool = False
+    sim_hz: float = 10.0
     detector_threshold: float = 0.9
     detector_consecutive: int = 2
     # termina el ensayo success_extra_seconds después de que el error de agarre baja de
@@ -259,7 +269,8 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
               blank_cameras: tuple[str, ...] = (), track_camera: str | None = None,
               track_every: int = 5, variation: dict | None = None,
               color_shift: tuple[float, ...] = (), color_cameras: tuple[str, ...] = (),
-              sharpen: tuple[float, ...] = (), background: dict | None = None) -> dict:
+              sharpen: tuple[float, ...] = (), background: dict | None = None,
+              hold_steps: int = 0) -> dict:
     """apple_pos None: el tomate se deja donde está. Sin su posición en la observación (robot
     real) solo se cuentan los frames. leaf: {leaf_dir, target, key, seed} para place_trial_leaf.
     time_to_success: segundos desde el primer comando hasta que el error de agarre baja de
@@ -275,6 +286,7 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
         call(robot, "reset_robot")
     if variation is not None:
         call(robot, "set_camera_jitter", jitter=variation["camera_jitter"])
+        call(robot, "set_tomato_tilt", tilt=variation.get("tomato_tilt"))   # None la quita
     if apple_pos is not None:
         quat = turn_about_own_z(APPLE_QUAT, variation["tomato_yaw"]) if variation else APPLE_QUAT
         robot.set_object_pose(APPLE_NAME, np.array(apple_pos), np.array(quat), use_gravity=False)
@@ -320,7 +332,14 @@ def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_poin
     while True:
         t0 = time.monotonic()
         action = agent.act(blank(recolor(obs, color_cameras, color_shift, sharpen), blank_cameras))
+        if hold_steps and agent.new_chunk and frames > 0:
+            # agente síncrono con latencia (sim): mientras "infiere", el brazo sigue con el objetivo anterior
+            for _ in range(hold_steps):
+                robot.command_joint_state(last_action)
+                obs = robot.get_observations()
+                frames += 1
         robot.command_joint_state(action)
+        last_action = action
         obs = robot.get_observations()
         frames += 1
         if track_camera and frames % track_every == 0:
@@ -419,6 +438,7 @@ def main(args: Args) -> None:
               "las separa por duración; usa la misma --trial_seconds para juntarlas.")
 
     robot = ZMQClientRobot(port=args.robot_port, host=args.hostname)
+    latency_steps = round(args.inference_latency * args.sim_hz)
     agent = LeRobotDiffusionAgent(checkpoint=args.checkpoint, dataset_root=args.dataset_root,
                                   device="cuda", ik_orientation=args.ik_orientation,
                                   n_action_steps=args.n_action_steps,
@@ -432,7 +452,10 @@ def main(args: Args) -> None:
                                   close_when_cuttable=args.close_when_cuttable,
                                   close_detector=args.close_detector,
                                   detector_threshold=args.detector_threshold,
-                                  detector_consecutive=args.detector_consecutive)
+                                  detector_consecutive=args.detector_consecutive,
+                                  # con latencia dada: sim, determinista; sin ella: robot real, en un hilo
+                                  async_steps=latency_steps if args.async_inference and latency_steps else None,
+                                  async_thread=args.async_inference and not latency_steps)
 
     first_obs = robot.get_observations()
     missing = [c for c in policy_cameras(agent) if first_obs.get(c) is None]
@@ -456,7 +479,8 @@ def main(args: Args) -> None:
     fields = ["pos_idx", "trial", "x", "y", "z", "folder", "frames", "final_dist", "min_dist",
               "final_grasp_err", "min_grasp_err", "manual_success", "grasp_point", "trial_seconds",
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
-              "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks"]
+              "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
+              "inference_latency", "async_inference"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -475,7 +499,10 @@ def main(args: Args) -> None:
         fields += ["detector_fired"]
     if args.variation:
         fields += ["tomato_yaw_deg", "camera_jitter_mm", "camera_jitter_deg"]
-    ranges = VariationRanges(tomato_yaw_deg=args.tomato_yaw_deg).scaled(args.variation_scale) if args.variation else None
+        if args.tomato_tilt_deg > 0:
+            fields += ["tomato_tilt_deg", "tomato_tilt_azimuth_deg"]
+    ranges = (VariationRanges(tomato_yaw_deg=args.tomato_yaw_deg, tomato_tilt_deg=args.tomato_tilt_deg)
+              .scaled(args.variation_scale) if args.variation else None)
     base_cameras = list(base_camera_poses())
     if args.blank_cameras:
         fields += ["blank_cameras"]
@@ -556,6 +583,7 @@ def main(args: Args) -> None:
                                 "trial_seconds": args.trial_seconds, "manual": manual,
                                 "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else None,
                                 "n_action_steps": agent.policy.config.n_action_steps,
+                                "inference_latency": args.inference_latency, "async_inference": args.async_inference,
                                 "waypoint_tolerance": args.waypoint_tolerance,
                                 "gripper_threshold": args.gripper_threshold,
                                 "hold_while_closing": args.hold_while_closing,
@@ -588,7 +616,8 @@ def main(args: Args) -> None:
                                        if args.background_leaf_dir else None,
                                        color_cameras=tuple(policy_cameras(agent)),
                                        track_camera=args.track_occlusion, track_every=args.track_every,
-                                       variation=variation)
+                                       variation=variation,
+                                       hold_steps=0 if args.async_inference else latency_steps)
                     if manual:
                         call(robot, "stop_recording")
                         answer = ask_operator(robot, f"Trial {n}/{total} finished: result?",
@@ -601,6 +630,7 @@ def main(args: Args) -> None:
                            "trial_seconds": args.trial_seconds,
                            "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else "",
                            "n_action_steps": agent.policy.config.n_action_steps,
+                           "inference_latency": args.inference_latency, "async_inference": args.async_inference,
                            "noise_scheduler": agent.sampler[0], "num_inference_steps": agent.sampler[1]}
                     if args.waypoint_tolerance is not None:
                         row.update(waypoint_tolerance=args.waypoint_tolerance,
@@ -613,6 +643,9 @@ def main(args: Args) -> None:
                         row.update(x=apple_pos[0], y=apple_pos[1], z=apple_pos[2])
                     if variation:
                         jit = np.array(list(variation["camera_jitter"].values())).reshape(-1, 6)
+                        if variation.get("tomato_tilt"):
+                            row.update(tomato_tilt_deg=round(np.degrees(variation["tomato_tilt"][0]), 1),
+                                       tomato_tilt_azimuth_deg=round(np.degrees(variation["tomato_tilt"][1]), 1))
                         row.update(tomato_yaw_deg=round(np.degrees(variation["tomato_yaw"]), 1),
                                    camera_jitter_mm=round(float(np.abs(jit[:, :3]).max()) * 1000, 1),
                                    camera_jitter_deg=round(float(np.degrees(np.abs(jit[:, 3:]).max())), 2))

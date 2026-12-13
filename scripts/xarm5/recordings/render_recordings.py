@@ -90,6 +90,8 @@ class Args:
     camera_rpy_deg: float = 1.0
     """con --variation: ± del giro de las cámaras base en roll, pitch y yaw"""
     tomato_yaw_deg: float = 180.0
+    # inclinación del pedúnculo (con --variation): el tomate gira hasta esto alrededor del punto de corte
+    tomato_tilt_deg: float = 0.0
     """con --variation: ± del giro del tomate alrededor del tallo (0 = sin girar)"""
     episodes: tuple[str, ...] = ()
     """solo estos episodios (por defecto todos)"""
@@ -205,7 +207,7 @@ def main(args: Args):
     leaf_cameras = list(args.leaf_cameras) or [c for c in cameras if "wrist" not in c]
     if args.leaf_reference not in ("start", "pregrasp"):
         raise SystemExit("--leaf_reference: start o pregrasp")
-    ranges = VariationRanges(args.camera_xyz_m, args.camera_rpy_deg, args.tomato_yaw_deg) if args.variation else None
+    ranges = VariationRanges(args.camera_xyz_m, args.camera_rpy_deg, args.tomato_yaw_deg, args.tomato_tilt_deg) if args.variation else None
     bg_leaves = [portable_path(p) for p in leaf_files(args.background_leaf_dir)] if args.background_leaf_dir else []
     bg_ranges = BackgroundRanges(n_min=args.background_n[0], n_max=args.background_n[1])
     out_root.mkdir(parents=True, exist_ok=True)
@@ -254,6 +256,7 @@ def main(args: Args):
             variation = draw_variation(int(episode.name), cameras, ranges, args.seed)
             server.set_camera_jitter(variation["camera_jitter"])
             server.tomato_yaw = variation["tomato_yaw"]
+            server.tomato_tilt = variation.get("tomato_tilt")
         background = []
         if bg_leaves:   # detrás del tomate: no cambian el ajuste de la hoja de oclusión
             meta = json.loads((episode / "meta.json").read_text()) if (episode / "meta.json").exists() else {}
@@ -304,6 +307,8 @@ def main(args: Args):
                 leaf_note += f", {leaf_fit['leaf']} en {leaf_fit['camera']} → {leaf_fit['occlusion']:.0f}%"
         if variation:
             leaf_note += f" | tomate {math.degrees(variation['tomato_yaw']):+.0f}°"
+            if variation.get("tomato_tilt"):
+                leaf_note += f", inclinado {math.degrees(variation['tomato_tilt'][0]):.0f}°"
         print(f"[{n}/{len(episodes)}] {episode.name}: {len(frames)} frames grabados "
               f"({times[-1] - times[0]:.1f} s, dt máx {gaps.max() * 1000:.0f} ms) → "
               f"{len(points)} a {args.fps} fps, {time.time() - start:.0f} s{leaf_note}")
