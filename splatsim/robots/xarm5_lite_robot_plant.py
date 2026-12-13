@@ -6,7 +6,7 @@ from typing import Dict, Optional
 import numpy as np
 from pyquaternion import Quaternion
 
-from splatsim.robots.joint_controller import ControllerGains, JointController
+from splatsim.robots.joint_controller import VELOCITY_MODES, ControllerGains, JointController
 from splatsim.robots.robot import Robot
 
 
@@ -151,7 +151,7 @@ class XArmRobot(Robot):
             self.command_thread.join()
             self.command_thread = None
         if self.robot is not None:
-            if self.ctrl.mode == "velocity":
+            if self.ctrl.mode in VELOCITY_MODES:
                 self.robot.vc_set_joint_velocity([0.0] * 5, is_radian=True)
             self.robot.disconnect()
         if self.command_thread is not None:
@@ -172,6 +172,8 @@ class XArmRobot(Robot):
         control_mode: str = "position",
         command_hz: float = 30.0,
         external_gripper=None,
+        shaper_hz: float = 0.0,
+        shaper_zeta: float = 0.03,
     ):
         """control_mode: position / interp / velocity (splatsim/robots/joint_controller.py),
         la misma ley que usa el simulador. command_hz: frecuencia con que llegan los objetivos
@@ -185,7 +187,8 @@ class XArmRobot(Robot):
         # en el real los objetivos llegan atrasados cuando la política infiere (~0.25 s cada 8): el feedforward
         # dura un periodo y no empuja más allá del objetivo (ver hold_at_target)
         self.ctrl = JointController(control_mode, 1 / command_hz,
-                                    ControllerGains(max_delta=max_delta, stale_periods=1.0, hold_at_target=True))
+                                    ControllerGains(max_delta=max_delta, stale_periods=1.0, hold_at_target=True,
+                                                    shaper_hz=shaper_hz, shaper_zeta=shaper_zeta))
 
         # Gripper cache: se actualiza cada GRIPPER_CACHE_STEPS pasos
         # para no saturar el bus de comunicación (igual que en Gello)
@@ -247,16 +250,16 @@ class XArmRobot(Robot):
             joints = self.get_state().joints()
             self.ctrl.reset(joints, time.monotonic())
             self.target_command = {"joints": joints, "gripper": self.target_command["gripper"]}
-            if self.robot is not None and (old == "velocity") != (mode == "velocity"):
-                if old == "velocity":
+            if self.robot is not None and (old in VELOCITY_MODES) != (mode in VELOCITY_MODES):
+                if old in VELOCITY_MODES:
                     self.robot.vc_set_joint_velocity([0.0] * 5, is_radian=True)
-                self.robot.set_mode(4 if mode == "velocity" else 1)
+                self.robot.set_mode(4 if mode in VELOCITY_MODES else 1)
                 self.robot.set_state(state=0)
                 # con el lock tomado el hilo de control espera: que no vea el modo viejo del
                 # reporte y lo tome por un brazo detenido
                 deadline = time.monotonic() + 1.0
                 while (self._report_connected() and time.monotonic() < deadline
-                       and self.robot.mode != (4 if mode == "velocity" else 1)):
+                       and self.robot.mode != (4 if mode in VELOCITY_MODES else 1)):
                     time.sleep(0.02)
         print(f"[XArmRobot] control_mode={mode}")
 
@@ -284,7 +287,7 @@ class XArmRobot(Robot):
                  "motion_enable": self.robot.motion_enable(True)}
         time.sleep(1)
         # modo 1: servo por posición (set_servo_angle_j); modo 4: velocidad articular
-        codes["set_mode"] = self.robot.set_mode(4 if self.ctrl.mode == "velocity" else 1)
+        codes["set_mode"] = self.robot.set_mode(4 if self.ctrl.mode in VELOCITY_MODES else 1)
         time.sleep(1)
         codes["set_collision_sensitivity"] = self.robot.set_collision_sensitivity(0)
         time.sleep(1)
@@ -323,7 +326,7 @@ class XArmRobot(Robot):
             mode = None
         else:
             return None
-        expected = 4 if self.ctrl.mode == "velocity" else 1
+        expected = 4 if self.ctrl.mode in VELOCITY_MODES else 1
         if error:
             return f"controller error {error}"
         if state not in self.READY_STATES:
@@ -347,7 +350,7 @@ class XArmRobot(Robot):
             self.target_command = {"joints": joints, "gripper": gripper}
         # tras set_state(0) el controlador reporta un rato el estado 0 (transición) antes de 1/2
         deadline = time.monotonic() + 3.0
-        expected = 4 if self.ctrl.mode == "velocity" else 1
+        expected = 4 if self.ctrl.mode in VELOCITY_MODES else 1
         while (problem := self._check_arm(query=True)) is not None and time.monotonic() < deadline:
             if problem.startswith("mode"):
                 # el controlador puede ignorar el cambio de modo si llegó durante la transición
