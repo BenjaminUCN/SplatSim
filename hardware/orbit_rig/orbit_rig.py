@@ -184,6 +184,23 @@ def pedestal_tip():
     return t
 
 
+HEX_FLATS = 9.7 + 0.3        # tubo hexagonal macho: 9.4–9.7 mm entre caras (usuario, 30-nov) + holgura
+HEX_DEPTH, HEX_SLEEVE_R = 20, 9
+
+
+def pedestal_tip_hex():
+    """La misma copa, pero hembra: se calza sobre un tubo hexagonal macho de 9.4–9.7 mm entre caras, en vez de
+    entrar en el poste. Un M3 autorroscante por el costado la aprieta contra una cara si el tubo queda suelto."""
+    z = Z_POST_TOP
+    t = cyl(HEX_SLEEVE_R, z - HEX_DEPTH, z + 6)
+    t += Pos(0, 0, z + 4) * Cone(HEX_SLEEVE_R, 15, 9, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    t += cyl(15, z + 13, z + 17)
+    t -= cyl(11, z + 12, z + 18)
+    t -= hex_pocket(HEX_FLATS / math.sqrt(3), z - HEX_DEPTH - 1, z)   # radio circunscrito del hexágono
+    t -= Pos(0, 0, z - HEX_DEPTH / 2) * Rot(0, 90, 0) * Cylinder(1.3, 2 * HEX_SLEEVE_R + 2)   # prisionero M3
+    return t
+
+
 def hand_pedestal():
     """Poste con pie propio, para filmar a mano sin la base giratoria: el mismo encaje (y prisionero M3) que
     el poste, así que lleva cualquiera de las dos puntas. Se imprime de pie, sin soportes."""
@@ -293,7 +310,8 @@ def printable_parts() -> dict:
     """Las piezas, ya giradas como se imprimen (la cara grande abajo, sin voladizos)."""
     return {
         "base": base(), "rotor": rotor(), "brazo": arm(), "poste": Rot(180, 0, 0) * post(),
-        "punta_pedestal": Rot(180, 0, 0) * pedestal_tip(), "punta_colgante": Rot(90, 0, 0) * hook_tip(),
+        "punta_pedestal": Rot(180, 0, 0) * pedestal_tip(),
+        "punta_pedestal_hex": Rot(180, 0, 0) * pedestal_tip_hex(), "punta_colgante": Rot(90, 0, 0) * hook_tip(),
         "pedestal_mano": hand_pedestal(),
         **{f"arco_{i + 1}": arc_segment(i) for i in range(len(EDGES) - 1)}, "carro": Rot(90, 0, 0) * carriage(),
     }

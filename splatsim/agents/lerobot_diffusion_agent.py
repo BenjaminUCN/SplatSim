@@ -14,7 +14,7 @@ from torchvision import transforms
 
 from splatsim.image_classifier import SimpleCNN
 from splatsim.policies.flow_matching import checkpoint_objective, use_flow
-from splatsim.policies.mirror_encoder import checkpoint_mirror, use_mirror
+from splatsim.policies.mirror_encoder import checkpoint_flip, checkpoint_mirror, flip_cameras, use_mirror
 from splatsim.utils.data.action_space import action_space_of
 from splatsim.utils.data.registry import dataset_source_for_checkpoint, hub_repo_id
 from splatsim.utils.scene.peduncle import CLOSED_FRACTION
@@ -268,6 +268,10 @@ class LeRobotDiffusionAgent:
             # encoder en espejo (train_diffusion.py --mirror-cameras): la segunda cámara entra volteada
             use_mirror(self.policy, mirror, tie=False)
             print(f"[LeRobotDiffusionAgent] Encoder en espejo: {mirror[1]} volteada")
+        flip = checkpoint_flip(checkpoint)
+        if flip:   # train_diffusion.py --flip-cameras
+            flip_cameras(self.policy, flip)
+            print(f"[LeRobotDiffusionAgent] Cámaras volteadas: {flip}")
         self.policy.to(self.device)
         self.policy.eval()
         n_action_steps = self._requested_n_action_steps

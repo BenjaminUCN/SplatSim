@@ -72,3 +72,59 @@ def checkpoint_mirror(checkpoint: str) -> list[str]:
         return []
     with open(path) as f:
         return list((yaml.safe_load(f) or {}).get("mirror_cameras") or [])
+
+
+def flip_cameras(policy, cameras) -> None:
+    """Cada una de esas cámaras entra volteada horizontalmente a su propio encoder (train_diffusion.py
+    --flip-cameras). Sirve para que un modelo con base_right use un encoder entrenado para la izquierda
+    (init_encoders desde un modelo en espejo). Se guarda igual que el espejo: untied_copy quita el volteo
+    de los pesos, train_config.yaml lo anota (flip_cameras) y el agente lo vuelve a poner."""
+    keys = [k.removeprefix("observation.images.") for k in policy.config.image_features]
+    missing = set(cameras) - set(keys)
+    if missing:
+        raise ValueError(f"flip_cameras: el modelo no usa {sorted(missing)} (usa {keys})")
+    if not policy.config.use_separate_rgb_encoder_per_camera:
+        raise ValueError("flip_cameras necesita use_separate_rgb_encoder_per_camera")
+    encs = policy.diffusion.rgb_encoder
+    for cam in cameras:
+        i = keys.index(cam)
+        if not isinstance(encs[i], Mirrored):
+            encs[i] = Mirrored(encs[i])
+
+
+def checkpoint_flip(checkpoint: str) -> list[str]:
+    """flip_cameras de train_config.yaml del modelo ([] si no está)."""
+    import yaml
+    path = os.path.join(checkpoint, "train_config.yaml")
+    if not os.path.isfile(path):
+        return []
+    with open(path) as f:
+        return list((yaml.safe_load(f) or {}).get("flip_cameras") or [])
+
+
+def init_encoders(policy, src_dir: str, mapping) -> list[str]:
+    """Copia encoders de imagen de otro modelo guardado (train_diffusion.py --init-encoders-from), sin la
+    U-Net. mapping: "nuestra=suya" (p. ej. base_right_rgb=base_left_rgb), o solo "cámara" si se llama igual
+    en los dos. Las cámaras del modelo de origen salen de su config.json, en el orden de sus encoders.
+    Devuelve las líneas de resumen."""
+    import json
+    from safetensors.torch import load_file
+    cfg = json.loads(open(os.path.join(src_dir, "config.json")).read())
+    theirs = [k.removeprefix("observation.images.") for k in cfg["input_features"]
+              if k.startswith("observation.images.")]
+    ours = [k.removeprefix("observation.images.") for k in policy.config.image_features]
+    saved = load_file(os.path.join(src_dir, "model.safetensors"), device="cpu")
+    encs = policy.diffusion.rgb_encoder
+    done = []
+    for item in mapping:
+        dst, _, src = item.partition("=")
+        src = src or dst
+        if dst not in ours or src not in theirs:
+            raise ValueError(f"init_encoders: {item}: el modelo usa {ours} y el de origen {theirs}")
+        i, j = ours.index(dst), theirs.index(src)
+        prefix = f"diffusion.rgb_encoder.{j}."
+        state = {k[len(prefix):]: v for k, v in saved.items() if k.startswith(prefix)}
+        target = encs[i].inner if isinstance(encs[i], Mirrored) else encs[i]
+        target.load_state_dict(state)       # estricto: tienen que ser la misma arquitectura
+        done.append(f"{dst} <- {src} ({len(state)} tensores)")
+    return done

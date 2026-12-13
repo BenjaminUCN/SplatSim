@@ -25,6 +25,9 @@ punto por frame) y la carpeta Resampling compara ambas en el tiempo.
 Renders cuyos PNG se borraron con scripts/xarm5/upkeep/prune_render_images.py (traen dataset_images.yaml): las imágenes
 salen del dataset LeRobot convertido desde ellos (AV1, con pérdida); el resto funciona igual.
 
+Ensayos cuyas imágenes se borraron con scripts/xarm5/upkeep/prune_trial_images.py (traen trial_images.yaml): cada
+cuadro se vuelve a renderizar desde su .pkl al mostrarlo (splatsim/utils/data/sim_frames.py, necesita la GPU).
+
 Ensayos de scripts/xarm5/trials/run_policy_trials.py (carpetas con trials.csv):
     python scripts/xarm5/recordings/review_recordings.py --root ~/data/policy_trials
 Las corridas aparecen como "<fecha hora> · <modelo> · <éxitos>/<ensayos>", la más reciente primero. Folder
@@ -65,6 +68,7 @@ from splatsim.utils.paths import load_yaml  # noqa: E402
 from splatsim.utils.data.episode_selection import load_discarded, save_discarded  # noqa: E402
 from splatsim.utils.data.frame_video import open_frame, video_cameras  # noqa: E402
 from splatsim.utils.data.dataset_frames import dataset_cameras  # noqa: E402
+from splatsim.utils.data.sim_frames import sim_cameras  # noqa: E402
 from splatsim.utils.viser_page import set_page_title  # noqa: E402
 from splatsim.utils.trials.grasp_point import (  # noqa: E402
     GRASP_POINT_PATH,
@@ -265,6 +269,8 @@ class RecordingFolder:
                 images.update(video_cameras(image_dir))
             if not images:   # render sin PNG (scripts/xarm5/upkeep/prune_render_images.py): cuadros del dataset LeRobot
                 images = dataset_cameras(self.path, name)
+            if not images:   # ensayo sin imágenes (scripts/xarm5/upkeep/prune_trial_images.py): se renderizan al verlas
+                images = sim_cameras(self.path, name)
             self._images[name] = dict(sorted(images.items()))
         return self._images[name]
 

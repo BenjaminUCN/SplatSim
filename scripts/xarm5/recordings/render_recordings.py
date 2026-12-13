@@ -18,6 +18,7 @@ origen, el fps y las cámaras: con eso review_recordings.py superpone la trayect
 (~30 Hz) a la remuestreada.
 """
 import json
+import re
 import math
 import os
 import pickle
@@ -45,6 +46,7 @@ from splatsim.utils.scene.leaf_variation import (  # noqa: E402
     place_episode_leaf,
 )
 from splatsim.utils.render.parallel_episodes import own_argv, run_workers  # noqa: E402
+from splatsim.utils.scene.background_leaves import BackgroundRanges, draw_background, leaf_files  # noqa: E402
 from splatsim.utils.scene.scene_variation import VariationRanges, draw_variation  # noqa: E402
 
 
@@ -75,6 +77,11 @@ class Args:
     de muñeca, que en el primer frame no ve el tomate"""
     seed: int = 0
     """semilla del sorteo de hojas (y de --variation)"""
+    background_leaf_dir: str | None = None
+    """hojas de fondo al azar por episodio, detrás del tomate y más abajo (splatsim/utils/scene/background_leaves.py),
+    tomadas de esta carpeta (~/data/occluders/<escena>, de auto_leaves.py). Se anotan en el meta.json"""
+    background_n: tuple[int, int] = (40, 60)
+    """con --background_leaf_dir: cuántas hojas por episodio (mínimo y máximo)"""
     variation: bool = False
     """por episodio, corre y gira las cámaras base y gira el tomate alrededor del tallo
     (splatsim/utils/scene/scene_variation.py); se anota en el meta.json de cada episodio"""
@@ -83,6 +90,8 @@ class Args:
     camera_rpy_deg: float = 1.0
     """con --variation: ± del giro de las cámaras base en roll, pitch y yaw"""
     tomato_yaw_deg: float = 180.0
+    # inclinación del pedúnculo (con --variation): el tomate gira hasta esto alrededor del punto de corte
+    tomato_tilt_deg: float = 0.0
     """con --variation: ± del giro del tomate alrededor del tallo (0 = sin girar)"""
     episodes: tuple[str, ...] = ()
     """solo estos episodios (por defecto todos)"""
@@ -164,7 +173,9 @@ def episode_leaves(episode: Path) -> list[dict]:
     """Las hojas anotadas en el meta.json del episodio: la que le puso render_recordings.py --leaf_dir
     o la de B2 de plan_perception_episodes.py."""
     path = episode / "meta.json"
-    return json.loads(path.read_text()).get("occluders", []) if path.exists() else []
+    entries = json.loads(path.read_text()).get("occluders", []) if path.exists() else []
+    # el meta.json puede venir de otra máquina (p.ej. /home/usuario en lab2): la hoja, en el home de esta
+    return [{**e, "ply": re.sub(r"^/home/[^/]+/", "~/", e["ply"])} if "ply" in e else e for e in entries]
 
 
 def write_leaf_meta(path: Path, entries: list[dict], leaf_fit: dict) -> None:
@@ -196,7 +207,9 @@ def main(args: Args):
     leaf_cameras = list(args.leaf_cameras) or [c for c in cameras if "wrist" not in c]
     if args.leaf_reference not in ("start", "pregrasp"):
         raise SystemExit("--leaf_reference: start o pregrasp")
-    ranges = VariationRanges(args.camera_xyz_m, args.camera_rpy_deg, args.tomato_yaw_deg) if args.variation else None
+    ranges = VariationRanges(args.camera_xyz_m, args.camera_rpy_deg, args.tomato_yaw_deg, args.tomato_tilt_deg) if args.variation else None
+    bg_leaves = [portable_path(p) for p in leaf_files(args.background_leaf_dir)] if args.background_leaf_dir else []
+    bg_ranges = BackgroundRanges(n_min=args.background_n[0], n_max=args.background_n[1])
     out_root.mkdir(parents=True, exist_ok=True)
     if (folder / SELECTION_FILE).exists():
         shutil.copy(folder / SELECTION_FILE, out_root / SELECTION_FILE)
@@ -208,6 +221,8 @@ def main(args: Args):
                                            "cameras": leaf_cameras, "seed": args.seed,
                                            "reference": args.leaf_reference} if leaves else None,
                         "variation": ranges.as_dict() if ranges else None,
+                        "background_leaves": {"leaves": [str(p) for p in bg_leaves], "seed": args.seed,
+                                              **bg_ranges.as_dict()} if bg_leaves else None,
                         "rendered": datetime.now().strftime("%Y-%m-%d %H:%M")}, f, sort_keys=False)
     print(f"{len(episodes)} episodios → {out_root} a {args.fps} fps, cámaras {cameras}")
     if args.workers > 1:
@@ -241,6 +256,13 @@ def main(args: Args):
             variation = draw_variation(int(episode.name), cameras, ranges, args.seed)
             server.set_camera_jitter(variation["camera_jitter"])
             server.tomato_yaw = variation["tomato_yaw"]
+            server.tomato_tilt = variation.get("tomato_tilt")
+        background = []
+        if bg_leaves:   # detrás del tomate: no cambian el ajuste de la hoja de oclusión
+            meta = json.loads((episode / "meta.json").read_text()) if (episode / "meta.json").exists() else {}
+            if "apple_position" not in meta:
+                raise SystemExit(f"{episode}: --background_leaf_dir necesita apple_position en el meta.json")
+            background = draw_background(int(episode.name), bg_leaves, meta["apple_position"], bg_ranges, args.seed)
         entries, leaf_fit = [], None
         if leaves:
             if args.leaf_reference == "pregrasp":
@@ -256,8 +278,10 @@ def main(args: Args):
             if args.leaf_reference == "pregrasp":
                 leaf_fit["reference_frame"] = reference
                 server.restore_state(frames[0])
+            if background:
+                server.set_episode_occluders(entries + background)
         else:   # la hoja que trae el episodio (B2 de plan_perception_episodes.py), o ninguna
-            server.set_episode_occluders(episode_leaves(episode))
+            server.set_episode_occluders(episode_leaves(episode) + background)
         for k, point in enumerate(points, 1):
             obs = interpolated_obs(server, frames, *point)
             images = server.render_cameras(cameras)
@@ -265,6 +289,10 @@ def main(args: Args):
             save_frame(str(tmp), k, obs, images_in_pkl=False)   # 14.7 MB por frame si no
         if leaf_fit:
             write_leaf_meta(tmp / "meta.json", entries, leaf_fit)
+        if background:
+            meta_path = tmp / "meta.json"
+            meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
+            meta_path.write_text(json.dumps({**meta, "background_leaves": background}, indent=2))
         if variation:
             meta_path = tmp / "meta.json"
             meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
@@ -279,6 +307,8 @@ def main(args: Args):
                 leaf_note += f", {leaf_fit['leaf']} en {leaf_fit['camera']} → {leaf_fit['occlusion']:.0f}%"
         if variation:
             leaf_note += f" | tomate {math.degrees(variation['tomato_yaw']):+.0f}°"
+            if variation.get("tomato_tilt"):
+                leaf_note += f", inclinado {math.degrees(variation['tomato_tilt'][0]):.0f}°"
         print(f"[{n}/{len(episodes)}] {episode.name}: {len(frames)} frames grabados "
               f"({times[-1] - times[0]:.1f} s, dt máx {gaps.max() * 1000:.0f} ms) → "
               f"{len(points)} a {args.fps} fps, {time.time() - start:.0f} s{leaf_note}")

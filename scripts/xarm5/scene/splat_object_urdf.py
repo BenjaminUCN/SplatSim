@@ -42,6 +42,9 @@ class Args:
     """densidad del borde: más bajo engorda la malla y cierra huecos, más alto la adelgaza"""
     faces: int = 20000
     """caras de la malla simplificada"""
+    folder: str = ""
+    """carpeta del URDF; vacío = <carpeta del splat>/urdf. Para un objeto que comparte el splat de otro (el mismo
+    tomate corrido) hay que darle una propia, o pisa el URDF del original"""
 
 
 def save_preview(urdf: Path, bounds: np.ndarray, out: Path) -> None:
@@ -77,7 +80,7 @@ def main(args: Args) -> None:
     mesh = splat_mesh(xyz, opacities(vertices), colors(vertices), lo, hi, voxel=args.voxel, sigma=args.sigma,
                       threshold=args.threshold, faces=args.faces)
 
-    folder = Path(entry["ply_path"]).expanduser().parents[2] / "urdf"
+    folder = Path(args.folder).expanduser() if args.folder else Path(entry["ply_path"]).expanduser().parents[2] / "urdf"
     urdf = write_object_urdf(folder, Path(md.model_lib()[args.template]), *mesh)
     save_preview(urdf, np.array([mesh[0].min(axis=0), mesh[0].max(axis=0)]), folder / "preview.png")
 

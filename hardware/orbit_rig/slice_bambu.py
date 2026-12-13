@@ -21,6 +21,9 @@ FILAMENT = "Bambu PLA Basic @BBL A1M"
 FAST = {"top_shell_layers": "3", "top_shell_thickness": "0.6", "bottom_shell_layers": "2",
         "sparse_infill_density": "10%"}
 PROCESS = "0.28mm Extra Draft @BBL A1M"
+# Sin esto, el CLI usa "Cool Plate" y la cama queda a 35 °C con PLA: las piezas se despegan (26-nov). La A1 mini trae
+# la Textured PEI (65 °C la primera capa).
+BED_TYPE = "Textured PEI Plate"
 PLATES = {   # placa: (piezas, cambios al perfil)
     "1_base": (["base"], FAST),
     "2_rotor": (["rotor"], FAST),
@@ -28,6 +31,7 @@ PLATES = {   # placa: (piezas, cambios al perfil)
     "4_arcos": (["arco_1", "arco_2", "arco_3", "arco_4"], FAST),
     "5_carro_poste": (["carro", "poste", "punta_pedestal"], {**FAST, "wall_loops": "3"}),
     "opcional_colgante": (["punta_colgante"], FAST),
+    "opcional_punta_hex": (["punta_pedestal_hex"], {**FAST, "wall_loops": "3"}),
     "opcional_pedestal_mano": (["pedestal_mano", "punta_pedestal"], {**FAST, "wall_loops": "3"}),
 }
 
@@ -47,6 +51,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--stl", type=Path, default=Path.home() / "data" / "cad" / "orbit_rig")
     parser.add_argument("--bambu", type=Path, default=Path.home() / ".local" / "opt" / "bambu")
+    parser.add_argument("--bed", default=BED_TYPE, help='placa de la cama: "Textured PEI Plate", "Cool Plate", '
+                        '"Engineering Plate" o "High Temp Plate"')
     parser.add_argument("--plates", nargs="+", choices=list(PLATES), help="solo estas placas (por defecto, todas)")
     args = parser.parse_args()
     stl, bambu = args.stl.expanduser(), args.bambu.expanduser()
@@ -63,7 +69,8 @@ def main():
         for plate, (parts, changes) in PLATES.items():
             if args.plates and plate not in args.plates:
                 continue
-            process = {**flat(profiles, "process", PROCESS), **changes, "from": "system", "name": f"orbit_rig {plate}"}
+            process = {**flat(profiles, "process", PROCESS), "curr_bed_type": args.bed, **changes, "from": "system",
+                       "name": f"orbit_rig {plate}"}
             (tmp / "process.json").write_text(json.dumps(process))
             work = tmp / plate
             work.mkdir()

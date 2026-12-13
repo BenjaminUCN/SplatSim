@@ -27,10 +27,17 @@ def load_camera_setup(path: str = CAMERA_POSES_PATH) -> dict:
     return setup
 
 
-def base_camera_poses(path: str = CAMERA_POSES_PATH) -> dict:
-    """nombre -> (xyz, rpy) de cada cámara base."""
-    return {name: (tuple(p["xyz"]), tuple(p["rpy"]))
-            for name, p in load_camera_setup(path)["cameras"].items()}
+def base_camera_poses(path: str = CAMERA_POSES_PATH, overrides: dict | None = None) -> dict:
+    """nombre -> (xyz, rpy) de cada cámara base.
+
+    overrides: {nombre: {"xyz": [...], "rpy": [...]}} de la escena (clave base_camera_poses de objects.yaml);
+    reemplaza la pose de esas cámaras solo en esa escena, sin tocar configs/camera_poses.yaml."""
+    cameras = dict(load_camera_setup(path)["cameras"])
+    for name, p in (overrides or {}).items():
+        if name not in cameras:
+            raise ValueError(f"base_camera_poses de la escena nombra '{name}', que no está en {path}")
+        cameras[name] = p
+    return {name: (tuple(p["xyz"]), tuple(p["rpy"])) for name, p in cameras.items()}
 
 
 def arrangement_cameras(name: str, path: str = CAMERA_POSES_PATH) -> list[str]:

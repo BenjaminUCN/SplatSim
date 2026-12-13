@@ -10,7 +10,7 @@ import numpy as np
 
 from splatsim.utils.render.camera_setup import base_camera_poses
 from splatsim.utils.render.occlusion import fruit_indices, measure_camera
-from splatsim.utils.scene.scene_variation import turn_about_own_z
+from splatsim.utils.scene.scene_variation import tilt_about_point, turn_about_own_z
 from splatsim.utils.robot_splat_render_utils import get_curr_link_states
 
 # antes que gaussian_renderer: importar gaussian_splatting agrega su carpeta al path
@@ -24,6 +24,7 @@ from .cameras import AppleCamera, BaseCamera, WristCamera
 from splatsim.robots.joint_controller import ControllerGains, JointController
 
 from .config import (
+    APPLE_NAME,
     IDLE_STEP_AFTER,
     MAX_REALTIME_STEP,
     LOW_LEVEL_HZ,
@@ -53,9 +54,9 @@ from .trail import EETrail
 
 class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
     # métodos que el cliente puede llamar por ZMQ además de los de ZMQRobotServer
-    REMOTE_METHODS = ("reset_robot", "start_recording", "stop_recording", "get_preview",
+    REMOTE_METHODS = ("reset_robot", "set_tomato_tilt", "start_recording", "stop_recording", "get_preview",
                       "set_control_mode", "operator_prompt", "operator_answer", "measure_occlusion",
-                      "place_trial_leaf", "robot_urdf", "set_camera_jitter")
+                      "place_trial_leaf", "robot_urdf", "set_camera_jitter", "set_background_leaves")
 
     def __init__(self, traj_save_path: str | None = None, move_apple: bool = False,
                  show_apple_window: bool = True, control_hz: int = CONTROL_HZ,
@@ -122,6 +123,9 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
         self.occluders = None
         self.flex_base = None            # base flexible (flex_base_hz > 0), se crea tras cargar el URDF
         self.tomato_yaw = 0.0            # restore_state gira los objetos esto alrededor de su z (rad)
+        # [inclinación, azimut] (rad): el tomate gira alrededor del punto de corte del pedúnculo; lo usan
+        # restore_state (render_recordings.py) y set_object_pose del tomate (set_tomato_tilt, ensayos)
+        self.tomato_tilt = None
         super().__init__(**kwargs)
         if flex_base_hz > 0:
             self.flex_base = FlexibleBase(self.pybullet_client, self.dummy_robot, flex_base_hz,
@@ -134,7 +138,8 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
         self.apple = AppleController(self, movable=move_apple and gui == "pybullet")
         self.peduncle = PeduncleCutter.for_server(self)
         base_cams = [BaseCamera(self, name, xyz, rpy)
-                     for name, (xyz, rpy) in base_camera_poses().items()]
+                     for name, (xyz, rpy) in base_camera_poses(
+                         overrides=self.object_config[self.robot_name].get("base_camera_poses")).items()]
         self.cameras = {cam.name: cam for cam in base_cams}
         wrist_cam = WristCamera(self)
         self.cameras[wrist_cam.name] = wrist_cam
@@ -298,9 +303,18 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
             self._rt_last, self._rt_acc = time.monotonic(), 0.0
         print(f"[xArm5] sim_clock={clock}")
 
-    def set_object_pose(self, *args, **kwargs) -> None:
+    def set_tomato_tilt(self, tilt=None) -> None:
+        """[inclinación, azimut] (rad) para los próximos set_object_pose del tomate; None la quita."""
+        self.tomato_tilt = list(tilt) if tilt else None
+
+    def set_object_pose(self, object_name, position, orientation, *args, **kwargs) -> None:
+        # mismos nombres que sim_base: el servidor ZMQ la llama con **kwargs (object_name=, orientation=)
+        if self.tomato_tilt and self.peduncle is not None and object_name == APPLE_NAME:
+            position, orientation = tilt_about_point(position, orientation, self.peduncle.stem["cut"],
+                                                     *self.tomato_tilt)
+            position, orientation = np.asarray(position), np.asarray(orientation)
         with self.lock:  # también se llama desde el hilo ZMQ
-            super().set_object_pose(*args, **kwargs)
+            super().set_object_pose(object_name, position, orientation, *args, **kwargs)
             if self.peduncle is not None:   # el único objeto es el tomate
                 self.peduncle.reset()
 
@@ -466,6 +480,21 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
                     c.getLinkState(robot, i, computeForwardKinematics=True)
         return {**fit, "reference_q": [round(float(q), 4) for q in reference_q]}
 
+    def set_background_leaves(self, leaf_dir: str, key: int, tomato_xyz, seed: int = 0,
+                              n_min: int = 40, n_max: int = 60) -> int:
+        """Ensayos con hojas de fondo (run_policy_trials.py --background_leaf_dir): agrega a las hojas del
+        ensayo (la de place_trial_leaf, si hay) entre n_min y n_max hojas detrás del tomate, como
+        render_recordings.py --background_leaf_dir (splatsim/utils/scene/background_leaves.py). Se llama
+        después de place_trial_leaf, que reemplaza las hojas del ensayo anterior. Devuelve cuántas puso."""
+        from splatsim.utils.scene.background_leaves import BackgroundRanges, draw_background, leaf_files
+        entries = draw_background(int(key), leaf_files(leaf_dir), tomato_xyz,
+                                  BackgroundRanges(n_min=int(n_min), n_max=int(n_max)), int(seed))
+        with self.lock:
+            current = ([self.occluders.items[n].entry() for n in self.occluders._episode_names]
+                       if self.occluders is not None else [])
+            self.set_episode_occluders(current + entries)
+        return len(entries)
+
     def measure_occlusion(self, camera_names=None) -> dict:
         """Cuánto del tomate tapa la escena en cada cámara (splatsim/utils/render/occlusion.py), con el
         brazo y los oclusores como estén ahora. Por defecto, las cámaras del servidor."""
@@ -552,9 +581,13 @@ class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
             for name, body in zip(self.splat_object_name_list, self.urdf_object_list):
                 if f"{name}_position" in obs:
                     orientation = obs[f"{name}_orientation"]
+                    position = obs[f"{name}_position"]
                     if self.tomato_yaw:   # el giro del episodio (render_recordings.py --variation)
                         orientation = turn_about_own_z(orientation, self.tomato_yaw)
-                    c.resetBasePositionAndOrientation(body, obs[f"{name}_position"], orientation)
+                    if self.tomato_tilt and self.peduncle is not None and name == APPLE_NAME:
+                        position, orientation = tilt_about_point(position, orientation,
+                                                                 self.peduncle.stem["cut"], *self.tomato_tilt)
+                    c.resetBasePositionAndOrientation(body, position, orientation)
 
     # ── control remoto (REMOTE_METHODS) ──────────────────────────────────────
     def reset_joint_command(self) -> np.ndarray:

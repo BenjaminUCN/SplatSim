@@ -45,13 +45,24 @@ class Args:
     """grados de giro sobre el pedúnculo; con 0 la rama se inclina hacia +x"""
     scene: str = ""
     """escena de objects.yaml que se copia como <escena>_<name> usando este tomate"""
+    ply: str = "point_cloud_carved.ply"
+    """splat de entrada dentro de output/point_cloud/iteration_N/ (p.ej. point_cloud_carved_nostand.ply, el
+    de un tomate pinchado en un soporte, limpio con drop_stand.py)"""
+    align_cut_to: str = ""
+    """objeto de objects.yaml (p.ej. tomato_real_tab): desplazar este tomate a lo largo de su pedúnculo (z)
+    hasta que su punto de corte quede a la misma altura que el de ese objeto. Así se puede renderizar con las
+    trayectorias planificadas para aquel tomate: la tijera llega al pedúnculo de este. El fruto queda más
+    abajo o más arriba del origen y de la malla de colisión (la del tomate sintético, en el origen)."""
+    cut_raise_mm: float = 0.0
+    """con --align-cut-to: cortar esta distancia más arriba en el pedúnculo de este tomate (se baja el tomate
+    otro tanto). Para un pedúnculo corto, en que el cuerpo de la tijera toca el fruto en la pose de corte."""
 
 
-def carved_ply(scene: Path) -> Path:
-    plys = sorted((scene / "output" / "point_cloud").glob("iteration_*/point_cloud_carved.ply"),
+def carved_ply(scene: Path, name: str = "point_cloud_carved.ply") -> Path:
+    plys = sorted((scene / "output" / "point_cloud").glob(f"iteration_*/{name}"),
                   key=lambda p: int(p.parent.name.split("_")[1]))
     if not plys:
-        raise SystemExit(f"No hay point_cloud_carved.ply en {scene}/output: corre splat_from_video.py --carve")
+        raise SystemExit(f"No hay {name} en {scene}/output: corre splat_from_video.py --carve")
     return plys[-1]
 
 
@@ -82,9 +93,22 @@ def save_views(path: Path, vertices, fit) -> None:
 
 
 def main(args: Args) -> None:
-    source = carved_ply(args.source.expanduser())
+    source = carved_ply(args.source.expanduser(), args.ply)
     vertices = read_ply(str(source))
     fit = fit_tomato(vertices, args.diameter, args.yaw)
+    shift = 0.0
+    if args.align_cut_to:
+        with open(OBJECTS_CONFIG, encoding="utf-8") as f:
+            ref = yaml.safe_load(f)[args.align_cut_to]["peduncle"]
+        shift = float(ref["cut"][2]) - float(fit.peduncle["cut"][2]) - args.cut_raise_mm / 1000
+        fit.matrix[2, 3] += shift
+        fit.peduncle = {k: ([v[0], v[1], round(v[2] + shift, 4)] if k in ("bottom", "top", "cut") else v)
+                        for k, v in fit.peduncle.items()}
+        fit.aabb = [[b[0], b[1], round(b[2] + shift, 4)] for b in fit.aabb]
+        if args.cut_raise_mm:
+            cut_z = float(ref["cut"][2])
+            fit.peduncle["cut"] = [0.0, 0.0, round(cut_z, 4)]
+            fit.peduncle["top"] = [0.0, 0.0, round(max(fit.peduncle["top"][2], cut_z + 0.004), 4)]
 
     out = Path.home() / "data" / "output" / args.name / "point_cloud" / source.parent.name / "point_cloud.ply"
     write_ply(str(out), vertices[fit.keep])
@@ -113,6 +137,8 @@ def main(args: Args) -> None:
     print(f"{fit.keep.sum()} de {len(vertices)} gaussianas en {out}")
     print(f"escala {scale:.4f} m por unidad de COLMAP (radio del fruto {fit.radius_colmap:.3f} u)")
     print(f"pedúnculo: {peduncle}")
+    if args.align_cut_to:
+        print(f"desplazado {shift * 1000:+.1f} mm en z para cortar a la altura de {args.align_cut_to}")
     print(f"aabb: {fit.aabb}")
     print(f"{args.name}{' y ' + name if args.scene else ''} en {OBJECTS_CONFIG}; vistas en {out.parents[2] / (args.name + '.png')}")
 
