@@ -62,6 +62,8 @@ TARGET_GRIDS = (APPLE_GRID_PATH, EVAL_GRID_PATH)  # grillas que el panel real pu
 TARGET_CAMERA = "wrist_rgb"                 # cámara que se activa con la grilla del tomate (robot real)
 PREVIEW_H, PREVIEW_W = 240, 320              # tamaño de las vistas (la mitad de la imagen)
 PREVIEW_PANEL_WIDTH = 360
+# mientras el operador pone el tomate en la grilla: vistas a resolución completa y el panel más ancho
+PLACING_PANEL_WIDTH = 720
 MAIN_PANEL_WIDTH = 380
 STOP_TIMEOUT = 5.0     # s que se espera a que la política termine tras Ctrl+C antes de matarla
 TOOLS_PERIOD = 1.0     # s entre revisiones del estado de las herramientas
@@ -1047,7 +1049,9 @@ class StationPanel:
         # una casilla y una imagen por cámara; en el sim cada vista activa cuesta un render
         # (salvo que un cliente las esté pidiendo: entonces se reusan sus observaciones)
         self._previews = {}
+        self._placing = False            # hay una pregunta con la grilla del tomate: vistas grandes
         panel = self.v.gui.add_panel()
+        self._preview_panel = panel
         arrangements = load_camera_setup()["arrangements"]
         with panel.add_tab("Cameras", viser.Icon.CAMERA):
             # un arreglo (configs/camera_poses.yaml) marca de una vez sus cámaras
@@ -1301,7 +1305,7 @@ class StationPanel:
             return
         for name, img in images.items():
             img = self._draw_target(name, img)
-            self._previews[name][1].image = img[::2, ::2]
+            self._previews[name][1].image = img if self._placing else img[::2, ::2]
 
     def _draw_target(self, name, img):
         """La imagen con la grilla del tomate y la posición pedida, mientras el operador la pone."""
@@ -1377,6 +1381,12 @@ class StationPanel:
         if self._op_buttons is not None:
             self._op_buttons.remove()
             self._op_buttons = None
+        placing = op.text is not None and (op.grid is not None or op.target is not None)
+        if placing != getattr(self, "_placing", placing) and getattr(self, "_preview_panel", None) is not None:
+            # vistas grandes para alinear el tomate con la grilla; al responder vuelven a su tamaño
+            self._placing = placing
+            self._preview_panel.set_width(PLACING_PANEL_WIDTH if placing else PREVIEW_PANEL_WIDTH)
+            self._last_preview = 0.0     # redibuja ya con el tamaño nuevo
         if op.text is None:
             self._op_folder.visible = False
             return
