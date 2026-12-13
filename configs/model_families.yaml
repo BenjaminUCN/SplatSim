@@ -1,0 +1,223 @@
+# Familias de modelos entrenados: nombre formal y descripción para el catálogo legible
+# (docs/experiments/catalogo_modelos.md, generado por scripts/xarm5/dataset/models_catalog.py).
+#
+# Cada familia junta las semillas de un mismo modelo. `match` es una regex sobre el nombre de la carpeta del
+# modelo (sin la semilla: se aplica al nombre completo). La primera familia que calza gana, así que las más
+# específicas van primero dentro de cada etapa. Un modelo nuevo sin familia aparece en «Sin clasificar» con la
+# descripción que le puso la cola (modelos.md) o el registro: basta agregar aquí su familia.
+#
+# Nombres formales como en los resultados.md (doc-terminology): se declara cada abreviatura en `glossary`.
+
+glossary:
+  DP-16/8: "Diffusion Policy (Chi et al., 2023): horizonte 16, 8 acciones ejecutadas por predicción, encoder ResNet18 desde cero con GroupNorm, LR coseno, EMA, recorte aleatorio. Base de todos los modelos desde el 13-nov"
+  Base: "Configuración previa al 13-nov (LeRobot por defecto): ResNet18 de ImageNet con BatchNorm, LR constante, sin EMA, H/A 64/32"
+  FP: "Política de flujo (flow matching): misma red que DP, 10 pasos de Euler"
+  A0 / A2 / A2L / A3 / A4: "Cámaras de entrada. A0: wrist_rgb. A1: base_rgb + wrist_rgb. A2 (=A2L): base_left_rgb + wrist_rgb. A3: base_right_rgb + wrist_rgb. A4: base_left_rgb + base_right_rgb + wrist_rgb"
+  -J: "Estado y acción en articulaciones (5 del brazo + pinza o cortadora), sin IK. Todos los modelos de corte"
+  C400 / C800: "393 / 790 demos del planificador que cortan el pedúnculo (escena cam_down)"
+  -R / -L / -T / -TR: "C400-R: filo real a 26–34 mm. C400-L: hoja que tapa la muñeca. C400-T: reset inclinado. C400-TR: reset inclinado + splat del tomate real"
+  B3 / RS / m87: "B3: cortadora de la estación real. RS: escena del splat de la sala real (realscan). m87: realscan corregida (+0.0874 m en x, cámaras base calibradas)"
+  Sufijos C / D / H / M / S: "C: variación de color. D: acciones como deltas articulares. H: 594 demos + hojas de fondo. M: render en m87. S: variación de nitidez"
+  T3 / C20 / DO / DOB / -M: "T3: tres tomates reales. C20: tres tomates con el corte a 20 mm del fruto. DO: dropout de las 3 cámaras (p 0.3). DOB: dropout de las 2 base. -M final: encoder base compartido en espejo"
+
+stages:
+  - title: "Antes del 4-nov: modelos GELLO iniciales"
+    results: null
+    families:
+      - match: '^diffusion_1021_1640$'
+        name: 3plants sin espejo
+        description: "Las 206 demos GELLO de 3plants sin espejo (21-oct), referencia de los modelos 3plants del 11-nov"
+      - match: '^diffusion(_\d{4}_\d{4})?$'
+        name: GELLO inicial
+        description: "Primeros modelos de agarre con demos GELLO (1–2 cámaras, H 64). Versión antigua de train_diffusion.py, sin train_config; solo historia"
+
+  - title: "4 a 12-nov: agarre, datasets y configuración Base"
+    results: 2026-11-12/resultados.md
+    families:
+      - match: '^300-planner'
+        name: Planner 300 (prueba)
+        description: "Primera prueba con trayectorias del planificador en lugar de demos GELLO"
+      - match: '^3plants-mirrored'
+        name: 3plants espejo
+        description: "412 demos 3plants con espejo, 2 cámaras, RunPod RTX 5090"
+      - match: '^3plants_240x320'
+        name: 3plants 240x320
+        description: "206 demos 3plants sin espejo, imágenes reescaladas a 240x320 (efecto de la resolución)"
+      - match: '^gello_benjamin'
+        name: GELLO sin hojas
+        description: "200 demos GELLO sin hojas; referencia para las comparaciones con hojas"
+      - match: '^leaves_2cam_delta'
+        name: Hojas 2C delta
+        description: "Hojas 2C con acciones relativas al estado"
+      - match: '^leaves_2cam_20hz'
+        name: Hojas 2C 20 Hz
+        description: "Las mismas 200 demos a 20 Hz, H/A 128/64 (mismos segundos)"
+      - match: '^leaves_2cam_aug'
+        name: Hojas 2C aug
+        description: "Hojas 2C con aumento de imagen (empeoró)"
+      - match: '^leaves_1cam'
+        name: Hojas 1C
+        description: "Hojas 2C solo con la cámara base"
+      - match: '^leaves_2cam'
+        name: Hojas 2C
+        description: "200 demos GELLO con hojas, 2 cámaras: base de las comparaciones de hojas"
+      - match: '^perception_planner_300'
+        name: Planner percepción 300
+        description: "296 demos del planificador con percepción (nube 10-nov y reentrenado local 12-nov)"
+      - match: '^perception_planner_400s1'
+        name: P400 etapa 1
+        description: "Solo los sets 0–14 de P400 (296 demos), sin tomates altos"
+      - match: '^perception_planner_400'
+        name: P400 (Base)
+        description: "393 demos del planificador con percepción (15 sets del hemisferio + 5 de tomates altos). Su checkpoint de 30k es Base s0"
+
+  - title: "13-nov: agarre, configuración DP"
+    results: 2026-11-13/resultados.md
+    families:
+      - match: '^p400_base_'
+        name: Base
+        description: "P400 con la configuración Base, 30k pasos"
+      - match: '^p400_receta64_'
+        name: DP-64/32
+        description: "P400 con la configuración DP y H/A 64/32"
+      - match: '^p400_receta_'
+        name: DP-16/8
+        description: "P400 con la configuración DP y H/A 16/8: duplica el éxito de Base (57 % contra 22 %)"
+
+  - title: "14 a 17-nov: agarre, cámaras"
+    results: 2026-11-14/resultados.md
+    families:
+      - match: '^cam_a0_'
+        name: A0
+        description: "DP-16/8 con P400-4C, solo muñeca"
+      - match: '^cam_a2_'
+        name: A2
+        description: "DP-16/8 con P400-4C, base_left + muñeca"
+      - match: '^cam_a3_'
+        name: A3
+        description: "DP-16/8 con P400-4C, base_right + muñeca"
+      - match: '^cam_a4d_'
+        name: A4d
+        description: "A4 con dropout de la muñeca p 0.3 (empeoró: 47 % contra 71 %)"
+      - match: '^cam_a4j_'
+        name: A4-J
+        description: "A4 con estado y acción en articulaciones (sin IK)"
+      - match: '^cam_a4_'
+        name: A4
+        description: "DP-16/8 con P400-4C, 2 cámaras laterales + muñeca: la mejor condición de agarre (71 %)"
+
+  - title: "18 a 22-nov: corte del pedúnculo, escena cam_down"
+    results: 2026-11-20/resultados.md
+    families:
+      - match: '^cut_a4j_'
+        name: DP-C400
+        description: "Primer modelo de corte: A4-J con C400"
+      - match: '^cutr_a4j_'
+        name: DP-C400-R
+        description: "A4-J con C400-R (filo real a 26–34 mm del pivote)"
+      - match: '^flowr_a4j_'
+        name: FP-C400-R
+        description: "Política de flujo con C400-R"
+      - match: '^flow_a4j_'
+        name: FP-C400
+        description: "Política de flujo con C400 (descartada: 15 % contra 33 % de DP)"
+      - match: '^cutl_a4j_'
+        name: DP-C400-L
+        description: "A4-J con C400 renderizado con hoja en la muñeca (0–75 %)"
+      - match: '^cut8_a4j_'
+        name: DP-C800
+        description: "A4-J con el doble de demos (790)"
+      - match: '^cut_a0j_'
+        name: A0-J
+        description: "C400 solo con la muñeca"
+
+  - title: "22 a 24-nov: reset inclinado y tomate real"
+    results: 2026-11-23/resultados.md
+    families:
+      - match: '^cut_a(\d)jt_'
+        name: A{1}-JT
+        description: "C400-T (reset inclinado). Afectado por el bug de render de la cortadora (arreglado en 68d5a57)"
+      - match: '^cut_a(\d)jr_'
+        name: A{1}-JR
+        description: "C400-TR: reset inclinado + splat del tomate real"
+      - match: '^cut_a(\d)jl_'
+        name: A{1}-JL
+        description: "C400-TR-L: lente real de la D435i, 16:9 640x360, jitter de cámaras y giro del tomate"
+
+  - title: "24 a 26-nov: estación real (cortadora B3, D415)"
+    results: 2026-11-26/resultados.md
+    families:
+      - match: '^cut_a0w15f_'
+        name: A0-W15F
+        description: "C400-TR-B3 en la escena de cuña de 15° + placa, ajustada a la cámara real"
+      - match: '^cut_a0w15_'
+        name: A0-W15
+        description: "C400-TR-B3 con la D415 en cuña de 15° (solo simulación)"
+      - match: '^cut_a0w_s\d+_20k'
+        name: A0-W (20k)
+        description: "A0-W con 20 000 pasos de entrenamiento"
+      - match: '^cut_a0w_'
+        name: A0-W
+        description: "C400-TR-B3 en la escena de la estación con cuña de 12°"
+      - match: '^cut_a0b_'
+        name: A0-B
+        description: "Ablación de A0-W: otro splat y la B3 como malla CAD; mismo resultado → importa la geometría, no el splat"
+      - match: '^cut_a0rs_'
+        name: A0-RS
+        description: "C400-TR-B3 en el splat de la sala real (realscan), cámara de A0-W15F"
+      - match: '^cut_a4rs_'
+        name: A4-RS
+        description: "A0-RS con 3 cámaras (base sobre la plataforma negra)"
+
+  - title: "27 y 28-nov: transferencia (color, deltas, escena m87)"
+    results: 2026-11-27/resultados.md
+    families:
+      - match: '^cut_a0rscdh_'
+        name: A0-RS-CDH
+        description: "Color + deltas + 594 demos con hojas de fondo"
+      - match: '^cut_a4rscdh_'
+        name: A4-RS-CDH
+        description: "Color + deltas + 594 demos con hojas de fondo, 3 cámaras"
+      - match: '^cut_a0rscd_'
+        name: A0-RS-CD
+        description: "Variación de color + deltas articulares"
+      - match: '^cut_a0rsc_'
+        name: A0-RS-C
+        description: "Variación de color en el entrenamiento"
+      - match: '^cut_a0rsdm_'
+        name: A0-RS-DM
+        description: "Deltas + escena m87, sin variación de color (ablación del color)"
+      - match: '^cut_a0rscdm_'
+        name: A0-RS-CDM
+        description: "Color + deltas + m87, solo muñeca"
+      - match: '^cut_a4rscdm_'
+        name: A4-RS-CDM
+        description: "Color + deltas + m87, 3 cámaras. Modelo entregado al robot real (s1)"
+
+  - title: "28-nov a 3-dic: robot real, cámaras base y varios tomates"
+    results: 2026-12-02/resultados.md
+    families:
+      - match: '^cut_a(\d)rscdms_'
+        name: A{1}-RS-CDMS
+        description: "El modelo RS-CDM de las mismas cámaras con variación de nitidez; rinde igual que CDM (p ≥ 0.4)"
+      - match: '^cut_a4rscdmt3do_'
+        name: A4-RS-CDM-T3-DO
+        description: "Tres tomates reales + dropout de las 3 cámaras"
+      - match: '^cut_a4rscdmt3_'
+        name: A4-RS-CDM-T3
+        description: "Demos con tres tomates reales"
+      - match: '^cut_a4rscdmdob_'
+        name: A4-RS-CDM-DOB
+        description: "Dropout de las 2 cámaras base (perdía rendimiento normal)"
+      - match: '^cut_a4rscdmc20m_'
+        name: A4-RS-CDM-C20-M
+        description: "C20 con el encoder base compartido en espejo"
+      - match: '^cut_a4rscdmc20_'
+        name: A4-RS-CDM-C20
+        description: "Tres tomates con el corte a 20 mm del fruto. Probado en el robot real (21/36)"
+      - match: '^cut_a4rscdmm_'
+        name: A4-RS-CDM-M
+        description: "Encoder base compartido en espejo: robusto a perder base_right"
+      - match: '^cut_a2lrscdm_'
+        name: A2L-RS-CDM
+        description: "A4-RS-CDM con 2 cámaras (base_left + muñeca)"

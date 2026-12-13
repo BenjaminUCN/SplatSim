@@ -1,4 +1,4 @@
-"""Hojas recortadas del splat (scripts/xarm5/segment_leaf.py) agregadas a la escena como oclusores.
+"""Hojas recortadas del splat (scripts/xarm5/scene/segment_leaf.py) agregadas a la escena como oclusores.
 
 Solo existen en las imágenes: no tienen cuerpo en PyBullet, así que no chocan con el brazo. La
 pose se aplica con transform_object, la misma función de los objetos del splat, que también rota
@@ -18,25 +18,37 @@ from splatsim.utils.scene.leaf_segmentation import (
 )
 from splatsim.utils.robot_splat_render_utils import transform_object
 
+SH_C0 = 0.28209479177387814
+
 # transform_object recorta el objeto a una caja; una hoja se usa entera
 NO_AABB = {"bounding_box": [[-1e6] * 3, [1e6] * 3]}
 GAUSSIAN_FIELDS = ("_xyz", "_rotation", "_opacity", "_scaling", "_features_dc", "_features_rest")
 
 
 class Occluder:
-    def __init__(self, name: str, ply: str, center, position, wxyz, enabled: bool):
+    def __init__(self, name: str, ply: str, center, position, wxyz, enabled: bool,
+                 scale: float = 1.0, tint=(1.0, 1.0, 1.0)):
+        """scale: tamaño respecto al recorte (alrededor de su centro); tint: factor del color R, G, B
+        (las hojas de fondo de background_leaves.py varían ambos)."""
         self.name, self.ply, self.enabled = name, ply, enabled
         self.center = tuple(float(v) for v in center)
         self.position = tuple(float(v) for v in position)
         self.wxyz = tuple(float(v) for v in wxyz)
+        self.scale = float(scale)
+        self.tint = tuple(float(v) for v in tint)
         self.gaussian = GaussianModel(3)
         self.gaussian.load_ply(str(Path(ply).expanduser()))
         self.placed = None        # tensores en la pose placed_pose (transformar cuesta; casi no cambia)
         self.placed_pose = None
 
     def entry(self) -> dict:
-        return {"name": self.name, "ply": self.ply, "position": [round(v, 4) for v in self.position],
-                "wxyz": [round(v, 5) for v in self.wxyz], "enabled": self.enabled}
+        out = {"name": self.name, "ply": self.ply, "position": [round(v, 4) for v in self.position],
+               "wxyz": [round(v, 5) for v in self.wxyz], "enabled": self.enabled}
+        if self.scale != 1.0:
+            out["scale"] = round(self.scale, 4)
+        if self.tint != (1.0, 1.0, 1.0):
+            out["tint"] = [round(v, 4) for v in self.tint]
+        return out
 
 
 class OccluderSet:
@@ -51,11 +63,12 @@ class OccluderSet:
                 self.add(**entry)
             print(f"[xArm5] {len(self.items)} oclusores de {self.path}")
 
-    def add(self, name: str, ply: str, position=None, wxyz=(1.0, 0.0, 0.0, 0.0), enabled: bool = True) -> Occluder:
+    def add(self, name: str, ply: str, position=None, wxyz=(1.0, 0.0, 0.0, 0.0), enabled: bool = True,
+            scale: float = 1.0, tint=(1.0, 1.0, 1.0)) -> Occluder:
         """Sin position queda donde estaba en la planta."""
         info = load_leaf_info(ply)
         item = Occluder(name, ply, info["center"], position if position is not None else info["center"],
-                        wxyz, enabled)
+                        wxyz, enabled, scale, tint)
         self.s.populate_transformations_cache(
             self._cache_key(name), canonical_transformation(info["transformation"], info["center"]))
         self.items[name] = item
@@ -113,6 +126,17 @@ class OccluderSet:
                     robot_name=robot,
                     transformations_cache=self.s.transformations_cache,
                 )
+            if item.scale != 1.0:     # alrededor de la posición; las escalas del .ply son logaritmos
+                # transform_object devuelve el marco del splat de la escena: ahí va también el centro
+                inv = self.s.transformations_cache[robot]["inv_transformation"]
+                pos = torch.tensor(np.array(pose[0]), device=xyz.device, dtype=xyz.dtype)
+                center = inv[:3, :3].to(xyz.dtype) @ pos + inv[:3, 3].to(xyz.dtype)
+                xyz = center + (xyz - center) * item.scale
+                scaling = scaling + float(np.log(item.scale))
+            if item.tint != (1.0, 1.0, 1.0):   # color de orden 0 de los armónicos: rgb = 0.5 + SH_C0 * dc
+                tint = torch.tensor(item.tint, device=dc.device, dtype=dc.dtype)
+                dc = ((0.5 + SH_C0 * dc) * tint - 0.5) / SH_C0
+                rest = rest * tint
             item.placed = (xyz, rot, opacity, scaling, dc, rest)
             item.placed_pose = pose
         return item.placed

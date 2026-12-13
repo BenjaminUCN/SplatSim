@@ -1,0 +1,33 @@
+# Etiquetas AprilTag (tag36h11) para calibrar las cámaras contra el marco del robot (ver README.md).
+# size_mm = lado del cuadrado negro exterior, el que se mide con regla después de imprimir.
+family: tag36h11
+# En la plataforma negra, fijas al robot: se ubican en el marco de la base (solve_tags.py).
+platform:
+  ids: [0, 1, 2, 3, 4, 5, 6, 7]
+  size_mm: 50
+# En el cuerpo de la tijera: se mueve con el brazo; su pose respecto de link_eef se ajusta (no hace falta montarla exacta).
+tool:
+  ids: [20]
+  size_mm: 30
+# Intrínsecos a 640x360 (RealSense, 27-nov, ~/data/three_cams_2026-11-27/notes.json). Sin distorsión (coeffs 0).
+# wrist_rgb: la D415 va invertida y el camera node gira la imagen 180°: centro óptico (W-1-cx, H-1-cy).
+intrinsics:
+  wrist_rgb:      {fx: 454.222, fy: 453.582, cx: 320.458, cy: 173.398}
+  base_left_rgb:  {fx: 456.812, fy: 455.969, cx: 326.488, cy: 188.357}   # D435 944622074924
+  base_right_rgb: {fx: 455.070, fy: 454.858, cx: 321.492, cy: 191.037}   # D435i 347622074027
+# Profundidad del camera node: el cuadro crudo (z16, mm), SIN alinear al color (no usa rs.align). Para el control de
+# profundidad de solve_tags.py hacen falta sus intrínsecos y la transformación profundidad→color (librealsense:
+# p_color = R p_depth + t, rotation en orden de columnas, como la entrega rs). Cámara sin entrada = sin control.
+# Calibración de fábrica leída con pyrealsense2 2.59.2 el 4-dic (lab-laptop-s2), perfiles 640x360; la izquierda igual
+# que el 27-nov. Solo las cámaras base: la muñeca no entra en el control (y su cuadro va girado 180°).
+depth:
+  base_left_rgb:
+    intrinsics: {fx: 317.804, fy: 317.804, cx: 319.204, cy: 180.839}
+    rotation: [0.9999219, -0.0122847, -0.0022891, 0.0122758, 0.9999172, -0.0038567, 0.0023363, 0.0038283, 0.9999899]
+    translation_m: [0.014807, 0.0000117, -0.0002314]
+    scale_m: 0.001
+  base_right_rgb:   # D435i 347622074027
+    intrinsics: {fx: 325.3165, fy: 325.3165, cx: 321.5391, cy: 178.2177}
+    rotation: [0.9999683, -0.0026465, -0.0075095, 0.0026675, 0.9999925, 0.0027818, 0.0075021, -0.0028018, 0.9999679]
+    translation_m: [0.0149078, 0.0002131, 0.0002372]
+    scale_m: 0.001

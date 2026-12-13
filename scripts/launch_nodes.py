@@ -49,7 +49,7 @@ class Args:
     real_config: str = "configs/xarm5_real.yaml"
     panel_port: int = 8080
     # xArm5 (sim y real): cómo se siguen los objetivos articulares: position / interp / velocity
-    control_mode: Literal["position", "interp", "velocity"] = "position"
+    control_mode: Literal["position", "interp", "velocity", "vtrack"] = "position"
     # sim xArm5: tiempo simulado por comando. fixed = 1/hz (políticas, ensayos; dt fijo por frame),
     # realtime = el tiempo real entre comandos (teleop con GELLO, aunque el lazo no alcance hz)
     sim_clock: Literal["fixed", "realtime"] = "fixed"
@@ -58,6 +58,14 @@ class Args:
     occluders: str | None = None
     # sim xArm5: dibuja en PyBullet el recorrido del efector durante cada grabación
     trail: bool = False
+    # sim xArm5: base flexible del robot real (splatsim/robots/xarm/flex_base.py; medida el 4-dic: ~4.5 Hz,
+    # ζ ~0.03). 0 = base rígida
+    flex_base_hz: float = 0.0
+    flex_base_zeta: float = 0.03
+    flex_base_gain: float = 1.0
+    # xArm5 (sim y real), modo vtrack: input shaper ZV para no excitar ese modo. 0 = sin shaper
+    shaper_hz: float = 0.0
+    shaper_zeta: float = 0.03
 
 
 def launch_robot_server(args: Args):
@@ -231,6 +239,11 @@ def launch_robot_server(args: Args):
             sim_clock=args.sim_clock,
             occluders=args.occluders,
             trail=args.trail,
+            flex_base_hz=args.flex_base_hz,
+            flex_base_zeta=args.flex_base_zeta,
+            flex_base_gain=args.flex_base_gain,
+            shaper_hz=args.shaper_hz,
+            shaper_zeta=args.shaper_zeta,
         )
 
     elif args.robot == "xarm5":
@@ -254,7 +267,8 @@ def launch_robot_server(args: Args):
             external_gripper = XL330Gripper.from_config(gripper_cfg)
             external_gripper.start()
         robot = XArmRobot(ip=ip, control_mode=args.control_mode, command_hz=args.hz,
-                          external_gripper=external_gripper)
+                          external_gripper=external_gripper,
+                          shaper_hz=args.shaper_hz, shaper_zeta=args.shaper_zeta)
         server = XArm5RealServer(
             robot, cameras, port=port, host=args.hostname, control_hz=args.hz,
             panel_port=None if args.gui == "none" else args.panel_port,

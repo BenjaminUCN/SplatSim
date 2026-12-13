@@ -39,3 +39,4 @@ splatsim/image_classifier/*.pth
 
 # per-machine model paths (control panel "Load model")
 configs/local_models.yaml
+.claude

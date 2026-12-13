@@ -1,9 +1,11 @@
 """Acciones relativas al estado para la Diffusion Policy (train_diffusion.py --relative_actions).
 
-Las acciones del dataset son la pose absoluta del efector [x, y, z, roll, pitch, yaw, gripper]. Con
-acciones relativas, cada chunk se entrena como la pose objetivo menos la pose del estado en el último
-paso observado (el instante en que se predice el chunk); los ángulos se envuelven a [-pi, pi) y el
-gripper (índice 6) queda absoluto. Al evaluar, el agente suma esa misma pose de referencia
+En el espacio "pose", las acciones del dataset son la pose absoluta del efector [x, y, z, roll, pitch, yaw,
+gripper]. Con acciones relativas, cada chunk se entrena como la pose objetivo menos la pose del estado en el
+último paso observado (el instante en que se predice el chunk); los ángulos se envuelven a [-pi, pi) y el
+gripper (índice 6) queda absoluto. En el espacio "joints" ([5 articulaciones, gripper]) es lo mismo con las
+5 articulaciones, sin envolver (son ángulos de articulación dentro de sus límites), y el gripper (índice 5)
+queda absoluto. Al evaluar, el agente suma esa misma pose de referencia
 (splatsim/agents/lerobot_diffusion_agent.py).
 
 Las estadísticas de normalización de la acción se recalculan sobre los deltas que ve el entrenamiento
@@ -18,8 +20,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-RELATIVE_DIMS = 6          # pos (3) + euler (3); el gripper queda absoluto
+RELATIVE_DIMS = 6          # pose: pos (3) + euler (3); el gripper queda absoluto
 ANGLE_DIMS = slice(3, 6)
+# espacio -> (dimensiones relativas, dimensiones que se envuelven a [-pi, pi) o None)
+SPACE_DIMS = {"pose": (RELATIVE_DIMS, ANGLE_DIMS), "joints": (5, None)}
 STATS_FILE = "relative_action_stats.json"
 
 
@@ -28,31 +32,45 @@ def wrap(a):
     return (a + np.pi) % (2 * np.pi) - np.pi
 
 
-def to_relative(action: torch.Tensor, state: torch.Tensor, ref_step: int) -> torch.Tensor:
+def to_relative(action: torch.Tensor, state: torch.Tensor, ref_step: int, space: str = "pose") -> torch.Tensor:
     """action (B, H, D) absoluta, state (B, n_obs, D). Devuelve la acción relativa al estado ref_step."""
-    ref = state[:, ref_step, :RELATIVE_DIMS].unsqueeze(1)
+    n, angles = SPACE_DIMS[space]
+    ref = state[:, ref_step, :n].unsqueeze(1)
     out = action.clone()
-    out[..., :RELATIVE_DIMS] = action[..., :RELATIVE_DIMS] - ref
-    out[..., ANGLE_DIMS] = wrap(out[..., ANGLE_DIMS])
+    out[..., :n] = action[..., :n] - ref
+    if angles is not None:
+        out[..., angles] = wrap(out[..., angles])
     return out
 
 
-def relative_action_stats(dataset_root: str, action_offsets: list[int], base: dict) -> dict:
+def to_absolute(action: np.ndarray, reference: np.ndarray, space: str = "pose") -> np.ndarray:
+    """Inversa de to_relative para una acción (D,) del agente; reference: el estado con que se predijo el chunk."""
+    n, angles = SPACE_DIMS[space]
+    out = np.asarray(action, dtype=np.float64).copy()
+    out[:n] += reference[:n]
+    if angles is not None:
+        out[angles] = wrap(out[angles])
+    return out
+
+
+def relative_action_stats(dataset_root: str, action_offsets: list[int], base: dict, space: str = "pose") -> dict:
     """Estadísticas de la acción relativa: las de base (stats["action"] del dataset) con las dimensiones
-    0-5 reemplazadas. action_offsets: los action_delta_indices de la política, relativos al frame de
+    relativas reemplazadas (0-5 en pose, 0-4 en joints). action_offsets: los action_delta_indices de la política, relativos al frame de
     referencia (el último observado)."""
     files = sorted(glob.glob(str(Path(dataset_root).expanduser() / "data" / "**" / "*.parquet"), recursive=True))
     import pandas as pd
     df = pd.concat([pd.read_parquet(f, columns=["episode_index", "frame_index", "action", "observation.state"])
                     for f in files]).sort_values(["episode_index", "frame_index"])
+    n, angles = SPACE_DIMS[space]
     deltas = []
     for _, ep in df.groupby("episode_index"):
-        actions = np.stack(ep["action"].to_numpy())[:, :RELATIVE_DIMS]
-        states = np.stack(ep["observation.state"].to_numpy())[:, :RELATIVE_DIMS]
+        actions = np.stack(ep["action"].to_numpy())[:, :n]
+        states = np.stack(ep["observation.state"].to_numpy())[:, :n]
         t = np.arange(len(ep))
         for offset in action_offsets:
             d = actions[np.clip(t + offset, 0, len(ep) - 1)] - states
-            d[:, ANGLE_DIMS] = wrap(d[:, ANGLE_DIMS])
+            if angles is not None:
+                d[:, angles] = wrap(d[:, angles])
             deltas.append(d)
     deltas = np.concatenate(deltas)
     stats = {k: np.array(v, dtype=np.float64) for k, v in base.items()}
@@ -60,8 +78,8 @@ def relative_action_stats(dataset_root: str, action_offsets: list[int], base: di
     for q in ("q01", "q10", "q50", "q90", "q99"):
         new[q] = np.quantile(deltas, int(q[1:]) / 100, axis=0)
     for key, value in new.items():
-        if key in stats and stats[key].shape and len(stats[key]) > RELATIVE_DIMS:
-            stats[key][:RELATIVE_DIMS] = value
+        if key in stats and stats[key].shape and len(stats[key]) > n:
+            stats[key][:n] = value
     return stats
 
 
