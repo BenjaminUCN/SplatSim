@@ -47,9 +47,9 @@ cameras:
   # A4-RS-CDM trained on (objects.yaml xarm5_realscan_v1w100_m87, on lab1); rpy refitted on 2026-12-01 to the
   # tomato in the first frame of 9 real trials at eval_grid_4x4 positions (error 21/37 px -> 18 px). m87 rpy:
   # left [-1.5678, 0.0284, 1.2177], right [-1.554, -0.011, 1.9512]. Refit after moving a camera.
-  base_left_rgb: {serial: "944622074924", port: 5001,
+  base_left_rgb: {serial: "347622074027", port: 5001, flip: false,
                   intrinsics: [456.81, 455.97, 326.49, 188.36], pose: {xyz: [-0.1536, -0.2003, 0.1366], rpy: [-1.569, -0.035, 1.179]}}   # D435 (ex-wrist), left of the arm facing the plants, printed platform since 2026-11-27
-  base_right_rgb: {serial: "347622074027", port: 5002,
+  base_right_rgb: {serial: "944622074924", port: 5002,
                    intrinsics: [455.07, 454.86, 321.49, 191.04], pose: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.607, 0.0, 1.907]}}  # D435i, right of the arm, printed platform since 2026-11-27
 recordings: ~/data/bc_data/real   # default folder for recordings (r/s + Enter, panel)
 max_record_seconds: 120

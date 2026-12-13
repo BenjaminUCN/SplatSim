@@ -1,0 +1,28 @@
+# Evaluation grid for run_policy_trials.py --grid_path configs/eval_grid_6x3.yaml (9-dic-2026).
+# The 3 upper rows of eval_grid_4x4.yaml (z = 0.10, 0.22, 0.34; its positions 4-15, the ones used on the
+# real robot) plus one column on each side at y = ±0.333 (8.3 cm outside the 4x4 columns), x = -0.80.
+# Side columns: reachable by the pruner in sim (±0.417 is not) and in frame of only one base camera
+# fully (y = -0.333: base_left u ≈ 0.06, at the edge; y = +0.333: base_right u ≈ 0.98): they test
+# policies when the tomato is seen by one base camera and not the other.
+# pos_idx = 6 * row + column, row by row from the bottom (z) and left to right (y):
+#   row 0 (z 0.10): 0-5, row 1 (z 0.22): 6-11, row 2 (z 0.34): 12-17; columns 0 and 5 are the new ones.
+# 4x4 → 6x3: 4x4 index i (4..15) = 6x3 index 6 * (i // 4 - 1) + (i % 4) + 1.
+positions:
+- [-0.8, -0.333, 0.1]
+- [-0.8, -0.25, 0.1]
+- [-0.8, -0.083, 0.1]
+- [-0.8, 0.083, 0.1]
+- [-0.8, 0.25, 0.1]
+- [-0.8, 0.333, 0.1]
+- [-0.8, -0.333, 0.22]
+- [-0.8, -0.25, 0.22]
+- [-0.8, -0.083, 0.22]
+- [-0.8, 0.083, 0.22]
+- [-0.8, 0.25, 0.22]
+- [-0.8, 0.333, 0.22]
+- [-0.8, -0.333, 0.34]
+- [-0.8, -0.25, 0.34]
+- [-0.8, -0.083, 0.34]
+- [-0.8, 0.083, 0.34]
+- [-0.8, 0.25, 0.34]
+- [-0.8, 0.333, 0.34]
