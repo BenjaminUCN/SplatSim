@@ -93,24 +93,35 @@ train() {   # $1 modelo, $2 dataset, $3 semilla, $4 descripción (opcional)
 
 done_run() { local f; for f in $TRIALS/$1/*/trials.csv; do [ -f "$f" ] && [ $(($(wc -l < "$f") - 1)) -ge $2 ] && return 0; done; return 1; }
 
-evaluate() {   # $1 corrida, $2 modelo, $3 dataset, resto: opciones de run_policy_trials.py. CTRL=position, ROBOT=escena
+# Si la cola muere (kill, Ctrl-C) con una evaluación en curso, cierra su servidor de simulación.
+_QSRV=
+_queue_cleanup() { [ -n "$_QSRV" ] && kill $_QSRV 2>/dev/null; }
+trap _queue_cleanup EXIT
+trap '_queue_cleanup; exit 143' TERM INT
+
+evaluate() {   # $1 corrida, $2 modelo, $3 dataset, resto: opciones de run_policy_trials.py. CTRL=position, ROBOT=escena,
+               # SERVER_EXTRA=opciones de launch_nodes.py (p. ej. "--flex_base_hz 4.5 --shaper_hz 4.5")
     local run=$1 name=$2 ds=$3 srv rc; shift 3
     done_run $run ${DONE_N:-64} && return 0
     wait_disk
     rm -rf "${TRIALS:?}/${run:?}"
     log "eval $run"
-    pkill -f "launch_nodes.py.*--robot_port 6031" 2>/dev/null; sleep 2
+    pkill -f "[l]aunch_nodes.py.*--robot_port 6031" 2>/dev/null; sleep 2   # [l]: no coincide con su propia línea
+    # 9>&-: el servidor y la evaluación no heredan el descriptor del lock de la GPU (lock()). Si la cola muere y
+    # quedan huérfanos, no retienen la GPU (8-dic: un servidor huérfano bloqueó q18_lab1 toda la noche).
     SPLATSIM_HEADLESS=1 python scripts/launch_nodes.py --robot sim_xarm5 --robot_name $ROBOT \
         --arrangement 3cam --hz 10 --control_mode ${CTRL:-velocity} --gui none --robot_port 6031 --panel_port 8097 \
-        > $EXP/logs/server_$run.log 2>&1 &
-    srv=$!
+        ${SERVER_EXTRA:-} > $EXP/logs/server_$run.log 2>&1 9>&- &
+    srv=$!; _QSRV=$srv
     until grep -q "Ready to serve" $EXP/logs/server_$run.log; do
         sleep 2; kill -0 $srv 2>/dev/null || { log "eval $run: el servidor murió"; return 1; }
     done
     python scripts/xarm5/trials/run_policy_trials.py --checkpoint $MODELS/$name --dataset_root $ds --run_name $run \
-        --robot_port 6031 --grid_path configs/eval_grid_4x4.yaml "$@" > $EXP/logs/eval_$run.log 2>&1
+        --robot_port 6031 --grid_path configs/eval_grid_4x4.yaml "$@" > $EXP/logs/eval_$run.log 2>&1 9>&-
     rc=$?
-    kill $srv 2>/dev/null; wait $srv 2>/dev/null
+    kill $srv 2>/dev/null; wait $srv 2>/dev/null; _QSRV=
+    # la escena, para regenerar las imágenes si se podan (scripts/xarm5/upkeep/prune_trial_images.py)
+    [ -d "$TRIALS/$run" ] && printf 'robot_name: %s\nserver_extra: "%s"\n' "$ROBOT" "${SERVER_EXTRA:-}" > "$TRIALS/$run/sim_scene.yaml"
     log "eval $run: fin (exit $rc)"
 }
 evaluate_n() { local n=$1; shift; DONE_N=$n evaluate "$@"; }
