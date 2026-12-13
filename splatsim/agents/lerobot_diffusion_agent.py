@@ -14,7 +14,7 @@ from torchvision import transforms
 
 from splatsim.image_classifier import SimpleCNN
 from splatsim.policies.flow_matching import checkpoint_objective, use_flow
-from splatsim.policies.mirror_encoder import checkpoint_mirror, use_mirror
+from splatsim.policies.mirror_encoder import checkpoint_flip, checkpoint_mirror, flip_cameras, use_mirror
 from splatsim.utils.data.action_space import action_space_of
 from splatsim.utils.data.registry import dataset_source_for_checkpoint, hub_repo_id
 from splatsim.utils.scene.peduncle import CLOSED_FRACTION
@@ -149,11 +149,19 @@ class LeRobotDiffusionAgent:
         close_detector: str | None = None,
         detector_threshold: float = 0.9,
         detector_consecutive: int = 2,
+        async_steps: int | None = None,
+        async_thread: bool = False,
     ):
         """checkpoint: carpeta del modelo o repo del Hub (None -> DEFAULT_CHECKPOINT).
         dataset_root: dataset con que se entrenó, carpeta o repo del Hub; None -> se busca en
         configs/registry.yaml (scripts/xarm5/dataset/build_registry.py): su carpeta si existe en esta
-        máquina, si no (modelo del Hub) su repo; si el modelo no está, DEFAULT_DATASET_ROOT."""
+        máquina, si no (modelo del Hub) su repo; si el modelo no está, DEFAULT_DATASET_ROOT.
+        Inferencia asíncrona: el bloque siguiente se predice mientras se ejecuta el actual, así el brazo no se
+        detiene a esperar la política. Se lanza cuando al bloque actual le quedan d acciones, con la ventana de
+        observaciones de ese momento; al llegar se descartan sus primeras d acciones (las del tiempo que tardó)
+        y reemplaza lo que quede del bloque anterior.
+          async_steps=d: simulación, determinista: la predicción "tarda" exactamente d pasos de control.
+          async_thread: robot real, en un hilo; d sale de la latencia medida y del periodo entre llamadas."""
         if ik_orientation not in IK_ORIENTATION_MODES:
             raise ValueError(f"ik_orientation debe ser uno de {IK_ORIENTATION_MODES}")
         self.ik_orientation = ik_orientation
@@ -182,6 +190,17 @@ class LeRobotDiffusionAgent:
         # muestreador de la difusión al evaluar (None: el del modelo, DDPM de 100 pasos en todos hasta ahora)
         self._requested_sampler = (noise_scheduler, num_inference_steps)
         self.chunk_latencies_ms: list[float] = []         # una por bloque de acciones predicho
+        self.async_steps = async_steps
+        self.async_thread = async_thread
+        self._async = async_steps is not None or async_thread
+        self._executor = None
+        if async_thread:
+            from concurrent.futures import ThreadPoolExecutor
+            self._executor = ThreadPoolExecutor(max_workers=1)
+        self.new_chunk = False                            # el último act() empezó un bloque nuevo (síncrono)
+        self.async_swaps: list[int] = []                  # acciones descartadas en cada cambio de bloque
+        self._aq, self._pending, self._step = deque(), None, 0
+        self._last_call = self._call_period = None
         self._obs_buffer: deque[dict[str, torch.Tensor]] = deque(maxlen=_N_OBS_STEPS)
         self._action_queue: list[np.ndarray] = []
 
@@ -232,6 +251,10 @@ class LeRobotDiffusionAgent:
             # encoder en espejo (train_diffusion.py --mirror-cameras): la segunda cámara entra volteada
             use_mirror(self.policy, mirror, tie=False)
             print(f"[LeRobotDiffusionAgent] Encoder en espejo: {mirror[1]} volteada")
+        flip = checkpoint_flip(checkpoint)
+        if flip:   # train_diffusion.py --flip-cameras
+            flip_cameras(self.policy, flip)
+            print(f"[LeRobotDiffusionAgent] Cámaras volteadas: {flip}")
         self.policy.to(self.device)
         self.policy.eval()
         n_action_steps = self._requested_n_action_steps
@@ -445,6 +468,13 @@ class LeRobotDiffusionAgent:
     def reset(self) -> None:
         """Al empezar un ensayo: vacía las colas de la política."""
         self.policy.reset()
+        if getattr(self, "_pending", None) is not None and self._executor is not None:
+            self._pending[2].result()        # que no quede un hilo usando la GPU con la ventana vieja
+        self._aq = deque()                   # inferencia asíncrona: acciones absolutas del bloque actual
+        self._pending = None                 # (paso de lanzamiento, referencia, futuro o acciones)
+        self._step = 0
+        self._last_call = None
+        self._call_period = None
         self._chunk_reference = None
         self.make_new_prediction = True
         self._held = 0
@@ -554,6 +584,81 @@ class LeRobotDiffusionAgent:
         self.ik_counts["fallback"] += 1
         return self._ik(position, rest)
 
+    # ── inferencia asíncrona ─────────────────────────────────────────────
+    def _full_steps(self) -> int:
+        cfg = self.policy.config
+        return cfg.horizon - cfg.n_obs_steps + 1
+
+    def _generate(self, batch: dict) -> torch.Tensor:
+        """Bloque completo (horizon - n_obs_steps + 1 acciones desde el paso actual), normalizado."""
+        cfg = self.policy.config
+        n = cfg.n_action_steps
+        cfg.n_action_steps = self._full_steps()     # generate_actions recorta a n_action_steps
+        try:
+            with torch.no_grad():
+                return self.policy.diffusion.generate_actions(batch)
+        finally:
+            cfg.n_action_steps = n
+
+    def _decode(self, raw: torch.Tensor, reference) -> list[np.ndarray]:
+        out = []
+        for i in range(raw.shape[1]):
+            a = self.postprocess(raw[:, i]).squeeze().cpu().numpy()
+            if self.relative_actions:
+                from splatsim.utils.data.relative_actions import to_absolute
+                a = to_absolute(a, reference, self.action_space)
+            out.append(a)
+        return out
+
+    def _launch(self, obs) -> None:
+        reference = None
+        if self.relative_actions:
+            reference = self.safe_to_numpy(
+                obs["joint_positions" if self.action_space == "joints" else "state"]).astype(np.float64).flatten()
+        q = self.policy._queues
+        batch = {k: torch.stack(list(v), dim=1) for k, v in q.items() if k != "action" and len(v)}
+        job = self._executor.submit(self._generate, batch) if self._executor else self._generate(batch)
+        self._pending = (self._step, reference, job)
+
+    def _lead(self) -> int:
+        """Acciones que deben quedar en el bloque al lanzar la predicción siguiente."""
+        n_exec = self.policy.config.n_action_steps
+        cap = min(n_exec - 1, self._full_steps() - n_exec)
+        if self.async_steps is not None:
+            return max(1, min(self.async_steps, cap))
+        if not self.chunk_latencies_ms or not self._call_period:
+            return min(2, cap)
+        lat = float(np.median(self.chunk_latencies_ms[-5:])) / 1000
+        return max(1, min(int(np.ceil(lat / self._call_period)) + 1, cap))
+
+    def _async_action(self, obs, obs_frame) -> np.ndarray:
+        import time
+        now = time.monotonic()
+        if self._last_call is not None:
+            dt = now - self._last_call
+            self._call_period = dt if self._call_period is None else 0.8 * self._call_period + 0.2 * dt
+        self._last_call = now
+        self._observe_only(obs_frame)
+        n_exec = self.policy.config.n_action_steps
+        if not self._aq and self._pending is None:          # primer bloque del ensayo: síncrono
+            self._launch(obs)
+        elif self._pending is None and len(self._aq) <= self._lead():
+            self._launch(obs)
+        if self._pending is not None:
+            launched, reference, job = self._pending
+            if self._executor is not None:
+                ready = job.done() or not self._aq            # sin acciones: hay que esperarla
+            else:
+                ready = not self._aq                          # simulación: llega justo al acabarse el bloque
+            if ready:
+                raw = job.result() if self._executor is not None else job
+                skip = self._step - launched
+                self._aq = deque(self._decode(raw, reference)[skip:skip + n_exec])
+                self._pending = None
+                self.async_swaps.append(skip)
+        self._step += 1
+        return self._aq.popleft()
+
     def act(self, obs: Dict[str, np.ndarray]) -> np.ndarray:
         """
         obs["base_rgb"]        -> (H, W, 3)
@@ -581,13 +686,18 @@ class LeRobotDiffusionAgent:
                 # (pose: pos + euler; joints: las 5 articulaciones)
                 self._chunk_reference = self.safe_to_numpy(
                     obs["joint_positions" if self.action_space == "joints" else "state"]).astype(np.float64).flatten()
-            action = self.policy.select_action(obs_frame)
-            action = self.postprocess(action)
+            if self._async:
+                self.new_chunk = False
+                action_np = self._async_action(obs, obs_frame)
+            else:
+                self.new_chunk = self._new_chunk_next()
+                action = self.policy.select_action(obs_frame)
+                action = self.postprocess(action)
 
-            action_np = action.squeeze().cpu().numpy()
-            if self.relative_actions:
-                from splatsim.utils.data.relative_actions import to_absolute
-                action_np = to_absolute(action_np, self._chunk_reference, self.action_space)
+                action_np = action.squeeze().cpu().numpy()
+                if self.relative_actions:
+                    from splatsim.utils.data.relative_actions import to_absolute
+                    action_np = to_absolute(action_np, self._chunk_reference, self.action_space)
             self.action_prediction = action_np
             print(f"New action prediction: {self.action_prediction}")
 
