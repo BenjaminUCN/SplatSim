@@ -43,7 +43,7 @@ from lerobot.transforms import (
 from lerobot.utils.feature_utils import dataset_to_policy_features
 
 from splatsim.policies.flow_matching import OBJECTIVES, use_flow
-from splatsim.policies.mirror_encoder import untied_copy, use_mirror
+from splatsim.policies.mirror_encoder import flip_cameras, init_encoders, untied_copy, use_mirror
 from splatsim.utils.data.action_space import action_space_of
 from splatsim.utils.data.relative_actions import to_relative
 from splatsim.utils.render.camera_setup import arrangement_cameras
@@ -114,6 +114,13 @@ class TrainConfig:
     # encoder compartido en espejo (splatsim/policies/mirror_encoder.py): (izquierda, derecha), p. ej.
     # base_left_rgb base_right_rgb. La derecha usa el encoder de la izquierda con la imagen volteada
     mirror_cameras: tuple[str, ...] = ()
+    # cámaras que entran volteadas horizontalmente a su propio encoder (p. ej. base_right_rgb, para usar un
+    # encoder entrenado para la izquierda); el agente las vuelve a voltear a partir de train_config.yaml
+    flip_cameras: tuple[str, ...] = ()
+    # copia solo los encoders de imagen de otro modelo (la U-Net parte al azar); init_encoder_map:
+    # "nuestra=suya" o "cámara", p. ej. wrist_rgb base_right_rgb=base_left_rgb (desde C20-M, en espejo)
+    init_encoders_from: str | None = None
+    init_encoder_map: tuple[str, ...] = ()
     # acciones relativas al estado del último paso observado (pose: pos y euler; joints: las 5
     # articulaciones; el gripper queda absoluto). Ver splatsim/utils/data/relative_actions.py
     relative_actions: bool = False
@@ -659,6 +666,16 @@ def main(cfg: TrainConfig):
             raise SystemExit("mirror_cameras con init_from no está soportado")
         use_mirror(policy, cfg.mirror_cameras)
         print(f"Encoder en espejo: {cfg.mirror_cameras[1]} usa el de {cfg.mirror_cameras[0]} con la imagen volteada")
+    if cfg.init_encoders_from:
+        if cfg.init_from:
+            raise SystemExit("init_encoders_from e init_from no van juntos")
+        for line in init_encoders(policy, os.path.expanduser(cfg.init_encoders_from), cfg.init_encoder_map):
+            print(f"Encoder inicial: {line} de {cfg.init_encoders_from}")
+    if cfg.flip_cameras:
+        if cfg.mirror_cameras:
+            raise SystemExit("flip_cameras con mirror_cameras no está soportado")
+        flip_cameras(policy, cfg.flip_cameras)
+        print(f"Cámaras volteadas: {list(cfg.flip_cameras)}")
     if cfg.init_from:
         check_init_from(Path(cfg.init_from), policy_cfg)
         load_init_from(policy, Path(cfg.init_from))

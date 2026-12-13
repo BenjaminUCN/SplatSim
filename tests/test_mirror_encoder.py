@@ -74,3 +74,45 @@ def test_saved_model_is_plain_and_reload_reproduces(tmp_path):
 def test_rejects_unknown_camera():
     with pytest.raises(ValueError):
         use_mirror(small_policy(), ("base_left_rgb", "base_rgb"))
+
+
+def two_cam_policy(cams=("base_right_rgb", "wrist_rgb")):
+    feats = {f"observation.images.{c}": PolicyFeature(FeatureType.VISUAL, (3, 64, 96)) for c in cams}
+    feats["observation.state"] = PolicyFeature(FeatureType.STATE, (6,))
+    cfg = DiffusionConfig(input_features=feats,
+                          output_features={"action": PolicyFeature(FeatureType.ACTION, (6,))},
+                          n_obs_steps=2, horizon=16, n_action_steps=8, crop_shape=None,
+                          pretrained_backbone_weights=None, use_group_norm=True, down_dims=(32, 64),
+                          device="cpu")
+    torch.manual_seed(1)
+    return DiffusionPolicy(cfg).eval()
+
+
+def test_init_encoders_and_flip_match_mirrored_source(tmp_path):
+    """A2R desde C20-M: base_right con el encoder izquierdo de origen y la imagen volteada da las mismas
+    features que la cámara derecha del modelo en espejo; tras guardar y cargar, igual."""
+    from splatsim.policies.mirror_encoder import checkpoint_flip, flip_cameras, init_encoders
+    src = small_policy()
+    use_mirror(src, PAIR)
+    untied_copy(src).save_pretrained(tmp_path / "src")
+    dst = two_cam_policy()
+    lines = init_encoders(dst, str(tmp_path / "src"), ["base_right_rgb=base_left_rgb", "wrist_rgb"])
+    assert len(lines) == 2
+    flip_cameras(dst, ["base_right_rgb"])
+    x = torch.rand(2, 3, 64, 96)
+    with torch.no_grad():
+        assert torch.allclose(dst.diffusion.rgb_encoder[0](x), src.diffusion.rgb_encoder[1](x), atol=1e-6)
+        assert torch.allclose(dst.diffusion.rgb_encoder[1](x), src.diffusion.rgb_encoder[2](x), atol=1e-6)
+    untied_copy(dst).save_pretrained(tmp_path / "dst")
+    (tmp_path / "dst" / "train_config.yaml").write_text("flip_cameras: [base_right_rgb]\n")
+    loaded = DiffusionPolicy.from_pretrained(tmp_path / "dst").eval()
+    flip_cameras(loaded, checkpoint_flip(str(tmp_path / "dst")))
+    with torch.no_grad():
+        assert torch.allclose(loaded.diffusion.rgb_encoder[0](x), dst.diffusion.rgb_encoder[0](x), atol=1e-6)
+
+
+def test_init_encoders_rejects_unknown_camera(tmp_path):
+    from splatsim.policies.mirror_encoder import init_encoders
+    small_policy().save_pretrained(tmp_path / "src")
+    with pytest.raises(ValueError):
+        init_encoders(two_cam_policy(), str(tmp_path / "src"), ["base_right_rgb=base_rgb"])
