@@ -645,7 +645,8 @@ def main(args: Args) -> None:
               "final_grasp_err", "min_grasp_err", "manual_success", "grasp_point", "trial_seconds",
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
               "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
-              "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck"]
+              "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck",
+              "block", "model_order"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -887,6 +888,10 @@ def main(args: Args) -> None:
                                            camera_jitter_deg=round(float(np.degrees(np.abs(jit[:, 3:]).max())), 2))
                             # cómo siguió el servidor los objetivos (position / interp / velocity / vtrack)
                             row["control_mode"] = robot.get_observations().get("control_mode", "")
+                            # bloque (posición × ensayo, en el orden en que se corrió) y lugar del modelo en él (1 =
+                            # primero): con --models el orden rota de bloque en bloque; sirve para ver si el desgaste
+                            # del tomate entre modelos del mismo bloque favorece a alguno
+                            row.update(block=rounds - 1, model_order=m + 1)
                             run["writer"].writerow(row)
                             run["file"].flush()
                             if manual:
