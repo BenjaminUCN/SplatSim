@@ -564,9 +564,14 @@ def main(args: Args) -> None:
 
     stamp = datetime.datetime.now().strftime("%y%m%d_%H%M%S")
     runs = []    # uno por modelo: checkpoint, run_name, root, agent (y su trials.csv)
-    for checkpoint in checkpoints or [args.checkpoint or DEFAULT_CHECKPOINT]:
+    runs_wanted = checkpoints or [args.checkpoint or DEFAULT_CHECKPOINT]
+    for checkpoint in runs_wanted:
         # apto para nombre de carpeta (el panel pasa la etiqueta del modelo, que puede tener espacios)
-        run_name = re.sub(r"[^\w.+-]+", "_", args.run_name or run_name_for(checkpoint)).strip("_")
+        # --models: la carpeta del checkpoint, como los ensayos reales anteriores (las etiquetas del registro
+        # pueden repetirse, p. ej. A2R y A2L dan "2cam-..."); un solo modelo: la etiqueta del registro
+        name = (args.run_name or (os.path.basename(checkpoint.rstrip("/")) if len(runs_wanted) > 1
+                                  else run_name_for(checkpoint)))
+        run_name = re.sub(r"[^\w.+-]+", "_", name).strip("_")
         root = os.path.join(os.path.expanduser(args.output_dir), run_name, stamp)
         os.makedirs(root, exist_ok=True)
         # corridas anteriores del mismo modelo con otra duración: compare_trials.py no las mezcla
