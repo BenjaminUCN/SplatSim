@@ -11,18 +11,28 @@ class OperatorPrompt:
         self.text: str | None = None
         self.options: list[str] = []
         self._answer: str | None = None
+        # posición del tomate pedida (el panel la dibuja sobre wrist_rgb): índice en grid y la grilla
+        self.target_index: int | None = None
+        self.target: tuple | None = None
+        self.grid: list | None = None
 
-    def ask(self, text: str | None, options: list[str]) -> int:
-        """Muestra una pregunta (text None la quita); devuelve su id para leer la respuesta."""
+    def ask(self, text: str | None, options: list[str], target_index: int | None = None,
+            target=None, grid=None) -> int:
+        """Muestra una pregunta (text None la quita); devuelve su id para leer la respuesta.
+        target_index/target/grid: dónde poner el tomate (el panel lo proyecta en wrist_rgb)."""
         with self._lock:
             self.id += 1
             self.text, self.options, self._answer = text, list(options), None
+            self.target_index = None if target_index is None else int(target_index)
+            self.target = None if target is None else tuple(float(v) for v in target)
+            self.grid = None if grid is None else [tuple(float(v) for v in p) for p in grid]
             return self.id
 
     def reply(self, prompt_id: int, option: str) -> None:
         with self._lock:
             if prompt_id == self.id and self.text is not None:
                 self._answer, self.text, self.options = option, None, []
+                self.target_index = self.target = self.grid = None
 
     def poll(self, prompt_id: int) -> str | None:
         with self._lock:
@@ -32,8 +42,9 @@ class OperatorPrompt:
 class OperatorMixin:
     """REMOTE_METHODS operator_prompt / operator_answer para un servidor con self.operator."""
 
-    def operator_prompt(self, text: str | None = None, options=()) -> int:
-        return self.operator.ask(text, list(options))
+    def operator_prompt(self, text: str | None = None, options=(), target_index=None, target=None,
+                        grid=None) -> int:
+        return self.operator.ask(text, list(options), target_index, target, grid)
 
     def operator_answer(self, prompt_id: int) -> str | None:
         return self.operator.poll(prompt_id)

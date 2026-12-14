@@ -43,6 +43,11 @@ class RobotUrdfView:
         self.urdf = ViserUrdf(viser_server, urdf, root_node_name=root,
                               mesh_color_override=None if color is None else (*color, opacity))
         self.names = list(self.urdf.get_actuated_joint_names())
+        # xarm5_urdf_joints da la mandíbula en la escala de JAW_TRAVEL_RAD (pruner v3); cada URDF
+        # trae su propio recorrido en el límite del joint (el B3: 0.574 rad)
+        jaw = urdf.joint_map.get(JAW_JOINT)
+        upper = getattr(getattr(jaw, "limit", None), "upper", None)
+        self._jaw_scale = upper / JAW_TRAVEL_RAD if upper else 1.0
         self._last = None
 
     @property
@@ -65,7 +70,8 @@ class RobotUrdfView:
             mesh.opacity = float(value)
 
     def update(self, joints: dict, base_pose=None) -> None:
-        cfg = np.array([joints.get(name, 0.0) for name in self.names], dtype=float)
+        cfg = np.array([joints.get(name, 0.0) * (self._jaw_scale if name == JAW_JOINT else 1.0)
+                        for name in self.names], dtype=float)
         if self._last is None or np.abs(cfg - self._last).max() > JOINT_EPS:
             self.urdf.update_cfg(cfg)
             self._last = cfg

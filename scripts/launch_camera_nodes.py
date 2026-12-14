@@ -16,16 +16,18 @@ class Args:
     config: str | None = None
 
 
-def launch_server(port: int, camera_id: int, args: Args, size: tuple[int, int] = (640, 480)):
-    camera = RealSenseCamera(camera_id, width=size[0], height=size[1])
+def launch_server(port: int, camera_id: int, args: Args, size: tuple[int, int] = (640, 480),
+                  flip: bool = False):
+    camera = RealSenseCamera(camera_id, width=size[0], height=size[1], flip=flip)
     server = ZMQServerCamera(camera, port=port, host=args.hostname)
     print(f"Starting camera server on port {port}")
     server.serve()
 
 
-def config_ports(path: str, ids: list[str]) -> list[tuple[str, int, tuple[int, int]]]:
-    """(serial, puerto, (ancho, alto)) de cada cámara del archivo; sin serial: las detectadas que sobren, en orden.
-    El tamaño: el "size" de la cámara o camera_size del archivo (por defecto 640x480)."""
+def config_ports(path: str, ids: list[str]) -> list[tuple[str, int, tuple[int, int], bool]]:
+    """(serial, puerto, (ancho, alto), flip) de cada cámara del archivo; sin serial: las detectadas que
+    sobren, en orden. El tamaño: el "size" de la cámara o camera_size del archivo (por defecto 640x480).
+    flip: true = cámara montada al revés, la imagen se gira 180°."""
     import yaml
     with open(path) as f:
         cfg = yaml.safe_load(f) or {}
@@ -38,8 +40,10 @@ def config_ports(path: str, ids: list[str]) -> list[tuple[str, int, tuple[int, i
         if serial not in ids:
             raise SystemExit(f"Cámara {name}: serial {serial} no conectado (detectadas: {ids})")
         size = tuple(cam.get("size") or default_size)
-        print(f"{name}: serial {serial} -> puerto {cam['port']}, {size[0]}x{size[1]}")
-        out.append((serial, cam["port"], size))
+        flip = bool(cam.get("flip", False))
+        print(f"{name}: serial {serial} -> puerto {cam['port']}, {size[0]}x{size[1]}"
+              + (" (girada 180°)" if flip else ""))
+        out.append((serial, cam["port"], size, flip))
     return out
 
 
@@ -48,13 +52,13 @@ def main(args):
     if args.config:
         ports = config_ports(args.config, ids)
     else:
-        ports = [(camera_id, 5000 + i, (640, 480)) for i, camera_id in enumerate(ids)]
+        ports = [(camera_id, 5000 + i, (640, 480), False) for i, camera_id in enumerate(ids)]
     camera_servers = []
-    for camera_id, camera_port, size in ports:
+    for camera_id, camera_port, size, flip in ports:
         # start a python process for each camera
         print(f"Launching camera {camera_id} on port {camera_port}")
         camera_servers.append(
-            Process(target=launch_server, args=(camera_port, camera_id, args, size))
+            Process(target=launch_server, args=(camera_port, camera_id, args, size, flip))
         )
 
     for server in camera_servers:

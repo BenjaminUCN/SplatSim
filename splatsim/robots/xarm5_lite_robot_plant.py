@@ -184,7 +184,11 @@ class XArmRobot(Robot):
         self.real = real
         self.external_gripper = external_gripper
         self.max_delta = max_delta
-        self.ctrl = JointController(control_mode, 1 / command_hz, ControllerGains(max_delta=max_delta, shaper_hz=shaper_hz, shaper_zeta=shaper_zeta))
+        # en el real los objetivos llegan atrasados cuando la política infiere (~0.25 s cada 8): el feedforward
+        # dura un periodo y no empuja más allá del objetivo (ver hold_at_target)
+        self.ctrl = JointController(control_mode, 1 / command_hz,
+                                    ControllerGains(max_delta=max_delta, stale_periods=1.0, hold_at_target=True,
+                                                    shaper_hz=shaper_hz, shaper_zeta=shaper_zeta))
 
         # Gripper cache: se actualiza cada GRIPPER_CACHE_STEPS pasos
         # para no saturar el bus de comunicación (igual que en Gello)

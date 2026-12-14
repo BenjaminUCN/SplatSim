@@ -58,6 +58,9 @@ class TrajectoryRecorder:
         self._count = 0              # índice de carpeta de la trayectoria
         self._root = None            # carpeta base de la grabación en curso
         self.default_root = None     # carpeta elegida en el panel (None -> server.path)
+        # meta.json de las grabaciones que empiezan sin metadata (r + Enter, Start del panel): en el
+        # robot real, la posición del tomate que el panel pidió (Tomato target); None = sin meta.json
+        self.default_metadata: dict | None = None
         self._writer = None          # hilo que escribe los frames de los ensayos (_FrameWriter)
 
     # ── teclado ──────────────────────────────────────────────────────────────
@@ -131,7 +134,7 @@ class TrajectoryRecorder:
         """Llamar una vez por vuelta de serve_loop: atiende las peticiones del teclado."""
         request, self._request = self._request, None
         if request == "start":
-            self.start()
+            self.start(metadata=self.default_metadata)
         elif request == "stop":
             self.stop()
 

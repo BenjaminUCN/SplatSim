@@ -12,10 +12,11 @@ def call(robot, method: str, **args):
     return result
 
 
-def ask_operator(robot, text: str, options: list[str]) -> str:
-    """Pregunta en el panel del servidor (caja Operator) y espera la respuesta."""
+def ask_operator(robot, text: str, options: list[str], **target) -> str:
+    """Pregunta en el panel del servidor (caja Operator) y espera la respuesta. target:
+    target_index, target y grid (dónde poner el tomate; el panel lo dibuja sobre wrist_rgb)."""
     print(f"[Operator] {text} {options}")
-    prompt_id = call(robot, "operator_prompt", text=text, options=options)
+    prompt_id = call(robot, "operator_prompt", text=text, options=options, **target)
     while (answer := call(robot, "operator_answer", prompt_id=prompt_id)) is None:
         time.sleep(0.2)
     return answer

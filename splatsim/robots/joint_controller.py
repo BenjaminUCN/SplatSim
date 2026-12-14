@@ -41,6 +41,10 @@ class ControllerGains:
     a_max: float = 5.0          # rad/s² por articulación (velocity)
     deadband: float = 0.002     # rad, error bajo el cual no se corrige si no hay feedforward
     stale_periods: float = 2.0  # sin objetivos nuevos por más de esto, se deja de extrapolar
+    # velocity: sin feedforward en una articulación que ya llegó o pasó su objetivo, así un objetivo
+    # atrasado (la política infiriendo ~0.25 s) no la hace seguir de largo. El real lo activa; el sim no,
+    # para no cambiar las evaluaciones hechas
+    hold_at_target: bool = False
     kp_track: float = 8.0       # 1/s, ganancia proporcional sobre la referencia (vtrack)
     lp_tau: float = 0.03        # s, constante del pasa-bajos de la velocidad (vtrack; 0 = sin filtro)
     shaper_hz: float = 0.0      # Hz, modo a cancelar con el input shaper ZV (vtrack; 0 = sin shaper)
@@ -161,7 +165,9 @@ class JointController:
             return "velocity", v
 
         stale = now - self._t_target > self.g.stale_periods * self._period
-        v_ff = np.zeros_like(q) if stale else self._v_ff
+        v_ff = np.zeros_like(q) if stale else self._v_ff.copy()
+        if self.g.hold_at_target:
+            v_ff[error * v_ff <= 0] = 0.0
         v = v_ff + self.g.kp * error
         v[(np.abs(error) < self.g.deadband) & (v_ff == 0)] = 0.0
         v = np.clip(v, -self.g.v_max, self.g.v_max)

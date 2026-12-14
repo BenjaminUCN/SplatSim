@@ -60,7 +60,8 @@ PORT_CONFIG_MAP: Dict[str, DynamixelRobotConfig] = {
     #     gripper_config=(8, 279, 279 - 50),
     # ),
     # xArm5 lite
-    "/dev/ttyACM0": DynamixelRobotConfig(
+    # by-id: ttyACMn depends on plug order (the OpenRB-150 of the pruner is also ttyACM*)
+    "/dev/serial/by-id/usb-1a86_USB_Single_Serial_5AF6000708-if00": DynamixelRobotConfig(
         joint_ids=(1, 2, 3, 4, 5),
         joint_offsets=(
             np.pi / 2, #5 * np.pi / 2

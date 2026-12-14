@@ -261,10 +261,16 @@ def launch_robot_server(args: Args):
                    for name, cam in (cfg.get("cameras") or {}).items()}
         gripper_cfg = cfg.get("gripper") or {}
         external_gripper = None
-        if gripper_cfg.get("type", "xarm") == "xl330":
+        gripper_type = gripper_cfg.get("type", "xarm")
+        if gripper_type == "xl330":
             from splatsim.robots.xl330_gripper import XL330Gripper
 
             external_gripper = XL330Gripper.from_config(gripper_cfg)
+        elif gripper_type == "pruner":
+            from splatsim.robots.pruner_gripper import PrunerGripper
+
+            external_gripper = PrunerGripper.from_config(gripper_cfg)
+        if external_gripper is not None:
             external_gripper.start()
         robot = XArmRobot(ip=ip, control_mode=args.control_mode, command_hz=args.hz,
                           external_gripper=external_gripper,
@@ -276,7 +282,12 @@ def launch_robot_server(args: Args):
             path=cfg.get("recordings", "~/data/bc_data/real"),
             max_record_seconds=cfg.get("max_record_seconds", 120),
             # el URDF del archivo, o el de la escena del sim en objects.yaml
-            urdf_path=cfg.get("urdf") or object_config.get(args.robot_name, {}).get("urdf_path", [None])[0])
+            urdf_path=cfg.get("urdf") or object_config.get(args.robot_name, {}).get("urdf_path", [None])[0],
+            min_flange_z=cfg.get("min_flange_z"), keepout=cfg.get("keepout"),
+            camera_intrinsics={name: cam.get("intrinsics")
+                               for name, cam in (cfg.get("cameras") or {}).items()},
+            camera_poses={name: cam.get("pose") for name, cam in (cfg.get("cameras") or {}).items()},
+            config_path=args.real_config)
 
     else:
         if args.robot == "xarm":
