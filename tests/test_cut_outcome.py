@@ -24,7 +24,14 @@ def test_applies_only_to_manual_successes():
 
 
 def test_trial_table_shows_outcome():
-    row = {"manual_success": "1", "pos_idx": "4", "trial": "0", "cut_outcome": "held_uncut"}
+    row = {"manual_success": "1", "pos_idx": "4", "trial": "0", "cut_outcome": "uncut_cable"}
     row["success"] = trial_table.is_success(row)
-    assert "uncut" in trial_table.short_label(row)
-    assert any("Gripped, not fully cut" in line for line in trial_table.details(row))
+    assert "uncut (cable)" in trial_table.short_label(row)
+    assert any("Uncut: cable" in line for line in trial_table.details(row))
+
+
+def test_labels_roundtrip():
+    for key, text in cut_outcome.OUTCOMES.items():
+        assert cut_outcome.from_label(text) == key
+        assert key in cut_outcome.SHORT
+    assert cut_outcome.from_label(cut_outcome.LATER) is None

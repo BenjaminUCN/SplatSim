@@ -37,8 +37,9 @@ parámetros de la corrida abierta (modelo, pasos de acción, IK, cámaras apagad
 Cada episodio muestra su resultado (✓/✗, error mínimo, oclusión, posición) y la carpeta Trial filters filtra
 por éxito, nivel de oclusión, fila z y posición de la grilla. En las corridas de corte, éxito = pedúnculo
 cortado y sujeto (peduncle_held).
-En los éxitos de ensayos reales (manual_success = 1), Cut outcome marca qué pasó con el tomate: cortado y
-sujeto, cortado y caído, o agarrado sin cortar del todo (<corrida>/cut_outcomes.yaml,
+En los éxitos de ensayos reales (manual_success = 1), Cut outcome muestra qué pasó con el tomate (lo que
+marcó el operador en run_policy_trials.py) y permite marcarlo o corregirlo: cortado y sujeto, cortado y
+caído, o sin cortar del todo por falta de torque o por morder el cable (<corrida>/cut_outcomes.yaml,
 splatsim/utils/trials/cut_outcome.py); el resumen de Trial filters los cuenta.
 """
 import io
@@ -150,10 +151,11 @@ class RecordingFolder:
         self.path = path
         self.trials = trial_table.load_trials(path)   # {} si no es una corrida de run_policy_trials.py
         # ensayos reales exitosos: si el tomate quedó sujeto, se cayó o no se cortó del todo (cut_outcomes.yaml)
+        # (columna cut_outcome que marcó el operador; cut_outcomes.yaml, lo corregido aquí, manda)
         self.outcomes = cut_outcome.load_outcomes(path) if self.trials else {}
-        for name, outcome in self.outcomes.items():
-            if name in self.trials:
-                self.trials[name]["cut_outcome"] = outcome
+        for name, row in self.trials.items():
+            row["cut_outcome_csv"] = row.get("cut_outcome") or ""
+            row["cut_outcome"] = self.outcomes.get(name, row["cut_outcome_csv"])
         self.episodes = sorted((d for d in path.iterdir() if d.is_dir() and any(d.glob("*.pkl"))),
                                key=lambda d: (not d.name.isdigit(), int(d.name) if d.name.isdigit() else 0, d.name))
         self.names = [d.name for d in self.episodes]
@@ -300,9 +302,10 @@ class RecordingFolder:
         save_stop_labels(self.path, self.stop_labels)
 
     def set_outcome(self, name: str, outcome: str | None) -> None:
-        if outcome is None:
+        if outcome is None:      # vuelve a lo que marcó el operador en trials.csv (o a nada)
             self.outcomes.pop(name, None)
-            self.trials.get(name, {}).pop("cut_outcome", None)
+            if name in self.trials:
+                self.trials[name]["cut_outcome"] = self.trials[name].get("cut_outcome_csv", "")
         else:
             self.outcomes[name] = outcome
             self.trials[name]["cut_outcome"] = outcome
@@ -805,10 +808,9 @@ class Reviewer:
             wins = sum(1 for r in rows if r["success"])
             self.trial_summary.content = (f"{len(names)} of {len(self.folder.trials)} trials shown · "
                                           f"{wins}/{len(rows)} successes" if rows else "No trial matches")
-            marked = [r.get("cut_outcome") for r in rows if cut_outcome.applies(r)]
+            marked = [r.get("cut_outcome") or None for r in rows if cut_outcome.applies(r)]
             if marked:
-                counts = " · ".join(f"{label.lower()} {marked.count(key)}"
-                                    for key, label in cut_outcome.OUTCOMES.items())
+                counts = " · ".join(f"{cut_outcome.SHORT[key]} {marked.count(key)}" for key in cut_outcome.OUTCOMES)
                 self.trial_summary.content += (f"  \nsuccesses: {counts} · unmarked "
                                                f"{sum(m is None for m in marked)}")
         self.episode_select.options = options
@@ -851,8 +853,7 @@ class Reviewer:
         row = self.folder.trials.get(self.episode)
         if not cut_outcome.applies(row):
             return
-        by_label = {v: k for k, v in cut_outcome.OUTCOMES.items()}
-        self.folder.set_outcome(self.episode, by_label.get(self.outcome_select.value))
+        self.folder.set_outcome(self.episode, cut_outcome.from_label(self.outcome_select.value))
         self._refresh_episode_list()
         self._show_info()
 

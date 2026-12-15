@@ -1,12 +1,14 @@
 """Cómo terminó el corte en un ensayo real exitoso (<corrida>/cut_outcomes.yaml).
 
-El operador marca éxito o fallo al final de cada ensayo (run_policy_trials.py, manual_success). Al revisar
-los videos en scripts/xarm5/recordings/review_recordings.py se puede precisar, solo en los éxitos, qué pasó
-con el tomate:
-  cut_held    cortó el pedúnculo y el tomate quedó sujeto en la cortadora
-  cut_fell    cortó el pedúnculo y el tomate se cayó
-  held_uncut  la cortadora agarró el pedúnculo pero no lo cortó por completo
-El archivo es {episodio: resultado}; los episodios sin marcar no aparecen.
+El operador marca éxito o fallo al final de cada ensayo (run_policy_trials.py, manual_success) y, en los
+éxitos, qué pasó con el tomate (columna cut_outcome de trials.csv):
+  cut_held      cortó el pedúnculo y el tomate quedó sujeto en la cortadora
+  cut_fell      cortó el pedúnculo y el tomate se cayó
+  uncut_torque  agarró el pedúnculo pero no lo cortó del todo: le faltó torque con el pedúnculo solo
+  uncut_cable   agarró el pedúnculo pero no lo cortó del todo: mordió también el cable que sostiene el
+                tomate, que pide más torque del que haría falta con el pedúnculo solo
+En scripts/xarm5/recordings/review_recordings.py se puede marcar o corregir después; esas marcas van a
+<corrida>/cut_outcomes.yaml ({episodio: resultado}) y mandan sobre la columna de trials.csv.
 """
 from pathlib import Path
 
@@ -14,15 +16,19 @@ import yaml
 
 OUTCOMES_FILE = "cut_outcomes.yaml"
 OUTCOMES = {
-    "cut_held": "Cut, fruit held",
-    "cut_fell": "Cut, fruit fell",
-    "held_uncut": "Gripped, not fully cut",
+    "cut_held": "Cut, held",
+    "cut_fell": "Cut, fell",
+    "uncut_torque": "Uncut: torque",
+    "uncut_cable": "Uncut: cable",
 }
+SHORT = {"cut_held": "held", "cut_fell": "fell", "uncut_torque": "uncut (torque)", "uncut_cable": "uncut (cable)"}
+LATER = "Later"     # el operador no lo vio bien: se marca en review_recordings.py
 UNSET = "–"
 
 _HEADER = """\
 # Outcome of each successful real trial, marked in scripts/xarm5/recordings/review_recordings.py
-# (splatsim/utils/trials/cut_outcome.py): cut_held, cut_fell or held_uncut.
+# (splatsim/utils/trials/cut_outcome.py): cut_held, cut_fell, uncut_torque or uncut_cable.
+# Overrides the cut_outcome column of trials.csv.
 """
 
 
@@ -58,3 +64,8 @@ def applies(row: dict | None) -> bool:
 
 def label(outcome: str | None) -> str:
     return OUTCOMES.get(outcome or "", UNSET)
+
+
+def from_label(text: str) -> str | None:
+    """La clave de un rótulo de OUTCOMES (botón del panel o desplegable del revisor); None si no es uno."""
+    return next((k for k, v in OUTCOMES.items() if v == text), None)

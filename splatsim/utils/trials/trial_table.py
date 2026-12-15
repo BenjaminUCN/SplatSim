@@ -87,7 +87,8 @@ def short_label(row: dict) -> str:
         parts.append(f"occ {level_text(row['occlusion_target'])} %")
     parts.append(f"pos {row.get('pos_idx', '?')}")
     if row.get("cut_outcome"):
-        parts.append({"cut_held": "held", "cut_fell": "fell", "held_uncut": "uncut"}.get(row["cut_outcome"], ""))
+        from splatsim.utils.trials.cut_outcome import SHORT
+        parts.append(SHORT.get(row["cut_outcome"], row["cut_outcome"]))
     return " · ".join(parts)
 
 

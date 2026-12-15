@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # raíz del repo, 
 from splatsim.utils.trials.grasp_point import SUCCESS_RADIUS, grasp_error, load_grasp_point
 from splatsim.utils.remote_call import ask_operator, call
 from splatsim.utils.trials.durations import other_durations
+from splatsim.utils.trials import cut_outcome
 
 from splatsim.robots.xarm.config import APPLE_KEY, APPLE_NAME
 from splatsim.utils.scene.peduncle import CLOSED_FRACTION
@@ -646,7 +647,7 @@ def main(args: Args) -> None:
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
               "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
               "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck",
-              "block", "model_order"]
+              "block", "model_order", "cut_outcome"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -856,6 +857,15 @@ def main(args: Args) -> None:
                                           "se repite el ensayo")
                                     continue
                                 result["manual_success"] = int(answer == "Success")
+                                if answer == "Success" and not args.lower_ab:
+                                    # qué pasó con el tomate (splatsim/utils/trials/cut_outcome.py); se puede
+                                    # dejar para después y marcar en review_recordings.py
+                                    how = ask_operator(
+                                        robot, f"Trial {n}/{total} success: what happened to the tomato? Cut and "
+                                        "held or fell; Uncut = gripped but not fully cut, for lack of torque on the "
+                                        "peduncle alone or because it also bit the cable; Later = mark it in "
+                                        "review_recordings.py", [*cut_outcome.OUTCOMES.values(), cut_outcome.LATER])
+                                    result["cut_outcome"] = cut_outcome.from_label(how) or ""
                                 if args.lower_ab:
                                     result["cut_result"] = {"Success": "yes", "Partial cut": "partial"}.get(answer, "no")
                                     contact = ask_operator(robot, f"Trial {n}/{total}: did the pruner touch or push "
