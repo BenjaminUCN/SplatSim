@@ -84,6 +84,10 @@ class Args:
     dataset_root: str | None = None
     # subcarpeta de output_dir; None -> nombre del modelo en el registro (o su carpeta)
     run_name: str | None = None
+    # retoma una corrida detenida (p. ej. 261214_182338, la fecha de su carpeta): escribe en las mismas
+    # carpetas y salta cada (posición, ensayo) que el modelo ya tiene en su trials.csv. Hay que pasar los
+    # mismos --models/--model, --positions y --trials_per_position: los bloques se comprueban contra lo grabado
+    resume: str | None = None
     # ensayos en la posición actual del tomate, sin moverlo (en vez de recorrer la grilla): lo usa
     # "Record as trial" del panel; pos_idx es el índice de la grilla si coincide (a 1 cm), si no -1
     here: bool = False
@@ -563,7 +567,7 @@ def main(args: Args) -> None:
 
     from splatsim.agents.lerobot_diffusion_agent import DEFAULT_CHECKPOINT, LeRobotDiffusionAgent
 
-    stamp = datetime.datetime.now().strftime("%y%m%d_%H%M%S")
+    stamp = args.resume or datetime.datetime.now().strftime("%y%m%d_%H%M%S")
     runs = []    # uno por modelo: checkpoint, run_name, root, agent (y su trials.csv)
     runs_wanted = checkpoints or [args.checkpoint or DEFAULT_CHECKPOINT]
     for checkpoint in runs_wanted:
@@ -574,6 +578,8 @@ def main(args: Args) -> None:
                                   else run_name_for(checkpoint)))
         run_name = re.sub(r"[^\w.+-]+", "_", name).strip("_")
         root = os.path.join(os.path.expanduser(args.output_dir), run_name, stamp)
+        if args.resume and not os.path.isfile(os.path.join(root, "trials.csv")):
+            raise SystemExit(f"--resume {args.resume}: no existe {root}/trials.csv (¿mismos modelos y output_dir?)")
         os.makedirs(root, exist_ok=True)
         # corridas anteriores del mismo modelo con otra duración: compare_trials.py no las mezcla
         for seconds, old in other_durations(os.path.dirname(root), args.trial_seconds, skip=root).items():
@@ -720,11 +726,45 @@ def main(args: Args) -> None:
     # con qué punto se midió el error de agarre: compare_trials.py recalcula si cambió
     point_text = " ".join(f"{v:.4f}" for v in grasp_point)
 
+    # --resume: (posición, ensayo) -> bloque de lo ya grabado por cada modelo
+    for run in runs:
+        run["done"] = {}
+        if args.resume:
+            with open(os.path.join(run["root"], "trials.csv"), newline="") as f:
+                reader = csv.DictReader(f)
+                run["fields"] = reader.fieldnames
+                for r in reader:
+                    run["done"][(int(r["pos_idx"]), int(r["trial"]))] = r.get("block")
+    if args.resume and targets != [None]:
+        raise SystemExit("--resume no funciona con --occlusion_targets")
+    if args.resume:
+        expected, b = {}, 0     # el bloque que tendría cada (posición, ensayo) con estos argumentos
+        for p in positions:
+            for _ in targets:
+                for t in range(args.trials_per_position):
+                    expected[(p, t)] = b
+                    b += 1
+        for run in runs:
+            wrong = [key for key, blk in run["done"].items()
+                     if key not in expected or (blk not in (None, "") and int(blk) != expected[key])]
+            if wrong:
+                raise SystemExit(f"--resume: {run['run_name']} tiene (posición, ensayo) {wrong[:5]} fuera de lugar "
+                                 "con estos argumentos: pasa los mismos --positions y --trials_per_position")
+        left = sum(1 for run in runs for key in expected if key not in run["done"])
+        print(f"[Trials] Retomando {stamp}: {total - left} ensayos ya hechos, faltan {left}")
+
     with contextlib.ExitStack() as files:
         for run in runs:
-            run["file"] = files.enter_context(open(os.path.join(run["root"], "trials.csv"), "w", newline=""))
-            run["writer"] = csv.DictWriter(run["file"], fieldnames=fields)
-            run["writer"].writeheader()
+            path = os.path.join(run["root"], "trials.csv")
+            run["file"] = files.enter_context(open(path, "a" if args.resume else "w", newline=""))
+            # al retomar se sigue con las columnas del archivo (las nuevas que no estén se pierden)
+            names = run.get("fields") or fields
+            missing = [c for c in fields if c not in names]
+            if missing:
+                print(f"[Trials] AVISO: {path} no tiene las columnas {missing}; no se guardan al retomar")
+            run["writer"] = csv.DictWriter(run["file"], fieldnames=names, extrasaction="ignore")
+            if not args.resume:
+                run["writer"].writeheader()
         done = 0     # ensayos terminados o saltados (los descartados se repiten)
         stop = False
         rounds = 0   # rondas (posición × ensayo): rotan el orden de los modelos
@@ -741,7 +781,11 @@ def main(args: Args) -> None:
                     order = runs[k:] + runs[:k]
                     rounds += 1
                     skip_round = False
+                    first = True    # el primero que corre en el bloque pone el tomate (al retomar puede no ser m = 0)
                     for m, run in enumerate(order):
+                        if (pos_idx, trial) in run["done"]:   # --resume: ya grabado
+                            done += 1
+                            continue
                         agent, checkpoint, run_name, root = run["agent"], run["checkpoint"], run["run_name"], run["root"]
                         while True:   # se repite si el operador descarta el ensayo
                             n = done + 1
@@ -765,7 +809,7 @@ def main(args: Args) -> None:
                                            if args.lower_ab else "")
                                 # con varios modelos el panel solo dice cuál de la ronda es, no su nombre
                                 which = f" (model {m + 1}/{len(order)})" if len(runs) > 1 else ""
-                                todo = ("place the tomato " + place if m == 0 else
+                                todo = ("place the tomato " + place if first else
                                         f"same position #{pos_idx}: put the tomato back if it moved or was cut")
                                 answer = ask_operator(robot, f"Trial {n}/{total}{which}{variant}: {todo}, "
                                                       "then press Start", ["Start", "Skip", "Stop trials"],
@@ -912,6 +956,7 @@ def main(args: Args) -> None:
                                 print(f"[Trials] {result['frames']} frames, error de agarre final "
                                       f"{result['final_grasp_err']:.3f} m, mín {result['min_grasp_err']:.3f} m{reached}")
                             done += 1
+                            first = False
                             break
                         if stop or skip_round:
                             break
