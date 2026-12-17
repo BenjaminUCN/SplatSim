@@ -1,5 +1,5 @@
-"""Panel de control web (viser) compartido por el sim y el xArm5 real: robot, política (Run,
-Record as trial, Trials), GELLO, grabación, reproducción de grabaciones y vistas de cámara.
+"""Panel de control web (viser) compartido por el sim y el xArm5 real: robot, política (Run),
+ensayos (pestaña Trials, splatsim/robots/station/trials_tab.py), GELLO, grabación, reproducción de grabaciones y vistas de cámara.
 
 Abre http://localhost:<puerto> en el navegador. Los callbacks de viser corren en sus propios
 hilos, así que solo encolan acciones; update() las ejecuta desde el lazo del servidor con su lock
@@ -49,11 +49,14 @@ from splatsim.utils.data.registry import (
     save_local_model,
 )
 
+from splatsim.robots.station.trials_tab import TrialsTabMixin
 from splatsim.utils.viser_page import link_html, set_page_title
 
 LOCAL_SUFFIX = " · local"   # modelos cargados con "Load model" (configs/local_models.yaml)
 
 STATUS_PERIOD = 0.2    # s entre refrescos de estado y pose del efector
+MODEL_DEFAULT = "model default"
+SAMPLER_CHOICES = (MODEL_DEFAULT, "DDIM", "DDPM", "flow")   # Policy → Inference → Sampler
 PREVIEW_PERIOD = 0.5   # s entre vistas previas (en el sim cuesta un render del splat)
 URDF_PERIOD = 0.05     # s entre actualizaciones del URDF en la escena 3D
 PREVIEW_DEFAULT = ("base_rgb", "wrist_rgb")  # vistas activas al abrir el panel
@@ -106,7 +109,9 @@ def wxyz_to_xyzw(q):
     return (q[1], q[2], q[3], q[0])
 
 
-class StationPanel:
+class StationPanel(TrialsTabMixin):
+    _local_suffix = LOCAL_SUFFIX
+
     def __init__(self, server, port: int = 8080, label: str = "SplatSim xArm5"):
         self.s = server
         self._actions = queue.SimpleQueue()
@@ -132,6 +137,8 @@ class StationPanel:
             self._build_target_gui()
             self._build_recording_gui()
             self._build_replay_gui()
+        with tabs.add_tab("Trials", viser.Icon.LIST_CHECK):
+            self._build_trials_gui()
         self._build_tabs(tabs)
         with tabs.add_tab("Tools", viser.Icon.TOOL):
             self._build_tools_gui()
@@ -596,30 +603,11 @@ class StationPanel:
             self._model_select = self.v.gui.add_dropdown("Model", ["-"])
             self._model_info = self.v.gui.add_markdown("")
             self._reset_first = self.v.gui.add_checkbox("Reset robot first", True)
-            self._as_trial = self.v.gui.add_checkbox(
-                "Record as trial", False,
-                hint="Run one trial at the current tomato position (not moved): recording starts "
-                     "when the policy starts acting and lasts Trial seconds (Trials folder); "
-                     "saved with the model's trials")
+            self._build_inference_gui()
             run = self.v.gui.add_button("Run", color="green")
             stop = self.v.gui.add_button("Stop")
             reload = self.v.gui.add_button("Reload Registry")
             self._policy_status = self.v.gui.add_markdown("No policy running")
-            # preguntas de run_policy_trials.py al operador (en el real: poner el tomate, resultado)
-            self._op_folder = self.v.gui.add_folder("Operator", visible=False)
-            with self._op_folder:
-                self._op_text = self.v.gui.add_markdown("")
-            self._op_buttons = None
-            self._op_shown = None
-            # ensayos automáticos sobre la grilla de la manzana (run_policy_trials.py)
-            with self.v.gui.add_folder("Trials", expand_by_default=False):
-                self._trials_per_pos = self.v.gui.add_number("Trials per position", 3, min=1, step=1)
-                self._trial_seconds = self.v.gui.add_number("Trial seconds", 15.0, min=1.0, step=1.0)
-                self._trial_positions = self.v.gui.add_text(
-                    "Positions", "", hint="Grid indices, e.g. 0,2,5-7 (empty = all)")
-                run_trials = self.v.gui.add_button("Run Trials", color="blue")
-                self._trial_progress = self.v.gui.add_progress_bar(0.0, visible=False)
-                self._trial_status = self.v.gui.add_markdown("")
             # un modelo y su dataset por ruta o repo del Hub, p.ej. en otra máquina donde el
             # registro no tiene las carpetas
             with self.v.gui.add_folder("Load model", expand_by_default=False):
@@ -633,14 +621,85 @@ class StationPanel:
                 load_model = self.v.gui.add_button("Load")
                 self._load_status = self.v.gui.add_markdown(
                     "Loaded models are kept in `configs/local_models.yaml` (this machine only)")
-        self._model_select.on_update(lambda _: self._show_model_info())
+        self._model_select.on_update(lambda _: self._on_model_selected())
         self._on_click(run, self._run_policy)
-        self._on_click(run_trials, self._run_trials)
         self._on_click(stop, self._stop_policy)
         self._on_click(load_model, self._load_model_from_paths)
         reload.on_click(lambda _: self._load_models())
         self._load_models()
         atexit.register(self._kill_policy)
+
+    def _build_inference_gui(self):
+        """Opciones de inferencia que Run (run_env_sim.py) y la pestaña Trials
+        (run_policy_trials.py) pasan al agente. Valores iniciales: policy_options del servidor
+        (configs/xarm5_real.yaml en el real); al elegir un modelo con trial_args se toman de ahí."""
+        opts = getattr(self.s, "policy_options", None) or {}
+        with self.v.gui.add_folder("Inference"):
+            sampler = str(opts.get("noise_scheduler") or MODEL_DEFAULT)
+            self._inf_sampler = self.v.gui.add_dropdown(
+                "Sampler", list(SAMPLER_CHOICES),
+                initial_value=sampler if sampler in SAMPLER_CHOICES else MODEL_DEFAULT,
+                hint="Diffusion sampler (--noise_scheduler); DDIM samples DDPM-trained models without "
+                     "retraining; flow = flow-matching policies (Euler)")
+            self._inf_steps = self.v.gui.add_number(
+                "Inference steps", int(opts.get("num_inference_steps") or 0), min=0, step=1,
+                hint="--num_inference_steps; 0 = the model's (100 for DDPM)")
+            self._inf_hold = self.v.gui.add_checkbox(
+                "Hold while closing", bool(opts.get("hold_while_closing", False)),
+                hint="--hold_while_closing: the arm stays still until the pruner has closed")
+            self._inf_latch = self.v.gui.add_checkbox(
+                "Latch closed", bool(opts.get("latch_closed", False)),
+                hint="--latch_closed: once closed, the pruner stays closed until the end")
+            self._inf_detector = self.v.gui.add_text(
+                "Close detector", str(opts.get("close_detector") or ""),
+                hint="--close_detector: folder of a close detector (scripts/xarm5/training/close_detector.py); "
+                     "empty = none")
+        for handle in (self._inf_sampler, self._inf_steps, self._inf_hold, self._inf_latch, self._inf_detector):
+            handle.on_update(lambda _: getattr(self, "_trial_inference", None) and self._show_trial_inference())
+
+    def _inference_args(self) -> list:
+        """Las opciones de Policy → Inference como argumentos de run_env_sim.py / run_policy_trials.py
+        (van después de los trial_args del modelo: mandan las del panel)."""
+        args = []
+        if self._inf_sampler.value != MODEL_DEFAULT:
+            args += ["--noise_scheduler", self._inf_sampler.value]
+        if int(self._inf_steps.value) > 0:
+            args += ["--num_inference_steps", str(int(self._inf_steps.value))]
+        args.append("--hold_while_closing" if self._inf_hold.value else "--no-hold_while_closing")
+        args.append("--latch_closed" if self._inf_latch.value else "--no-latch_closed")
+        detector = self._inf_detector.value.strip()
+        if detector:
+            args += ["--close_detector", os.path.expanduser(detector)]
+        return args
+
+    def _inference_problem(self) -> str | None:
+        detector = self._inf_detector.value.strip()
+        if detector and not os.path.isdir(os.path.expanduser(detector)):
+            return f"the close detector `{detector}` does not exist"
+        return None
+
+    def _apply_trial_args(self, model):
+        """Pone en Inference las opciones de trial_args del modelo (las que trae)."""
+        args = self._trial_args(model)
+        if not args:
+            return
+        def value(flag):
+            for name in (flag, flag.replace("_", "-")):
+                if name in args and args.index(name) + 1 < len(args):
+                    return args[args.index(name) + 1]
+            return None
+        has = lambda flag: flag in args or flag.replace("_", "-") in args
+        if (v := value("--noise_scheduler")) in SAMPLER_CHOICES:
+            self._inf_sampler.value = v
+        if (v := value("--num_inference_steps")) is not None and v.isdigit():
+            self._inf_steps.value = int(v)
+        if (v := value("--close_detector")) is not None:
+            self._inf_detector.value = v
+        for flag, box in (("--hold_while_closing", self._inf_hold), ("--latch_closed", self._inf_latch)):
+            if has(flag):
+                box.value = True
+            elif has("--no-" + flag[2:]):
+                box.value = False
 
     def _load_models(self):
         registry = load_registry()
@@ -657,6 +716,7 @@ class StationPanel:
             self._models[label] = (key, model)
         self._model_select.options = list(self._models) or ["-"]
         self._show_model_info()
+        self._refresh_trial_models()
 
     def _load_model_from_paths(self):
         """Valida el modelo y su dataset, los agrega a la lista (y a configs/local_models.yaml)."""
@@ -684,6 +744,11 @@ class StationPanel:
         self._show_model_info()
         self._load_status.content = (f"Loaded **{label}** ({', '.join(model['cameras'])}) with dataset "
                                      f"`{os.path.basename(ds['path'])}` ({ds['episodes']} ep, {ds['fps']} fps)")
+
+    def _on_model_selected(self):
+        if self._model_select.value in self._models:
+            self._apply_trial_args(self._models[self._model_select.value][1])
+        self._show_model_info()
 
     def _missing_cameras(self, model) -> list:
         return [c for c in model.get("cameras", []) if c not in self.s.camera_names]
@@ -714,6 +779,14 @@ class StationPanel:
                          "(Robot → Control Hz)")
         self._model_info.content = "  \n".join(line for line in lines if line)
 
+    def _model_problem(self, model) -> str | None:
+        """Por qué no se puede correr el modelo en este servidor (o None)."""
+        missing = self._missing_cameras(model)
+        if missing:
+            return f"the server does not render {', '.join(missing)}"
+        problem = self._inference_problem()
+        return f"{problem} (Run → Policy → Inference)" if problem else None
+
     def _selected_model(self):
         """(etiqueta, modelo) elegido, o None si no se puede correr (avisa en el estado)."""
         if self._policy_proc is not None:
@@ -723,9 +796,9 @@ class StationPanel:
             return None
         label = self._model_select.value
         _, model = self._models[label]
-        missing = self._missing_cameras(model)
-        if missing:
-            self._policy_status.content = f"**Cannot run**: the server does not render {', '.join(missing)}"
+        problem = self._model_problem(model)
+        if problem:
+            self._policy_status.content = f"**Cannot run**: {problem}"
             return None
         return label, model
 
@@ -734,22 +807,19 @@ class StationPanel:
         if selected is None:
             return
         label, model = selected
-        if self._as_trial.value:         # los ensayos siempre parten del reset
-            self._start_trials(label, model, ["--here", "--trials_per_position", "1"], 1)
-            return
         if self._reset_first.value:
             self.s.reset_robot()
         self._start_client(
             ["scripts/run_env_sim.py", "--agent", "lerobot_diffusion",
              "--hz", str(self.s.control_hz), "--robot_port", str(self.s.zmq_port),
-             "--checkpoint", model["path"], *self._dataset_args(model)],
+             "--checkpoint", model["path"], *self._dataset_args(model), *self._inference_args()],
             label, trials=False)
 
     @staticmethod
     def _trial_args(model) -> list:
         """Opciones de run_policy_trials.py con que se evaluó el modelo (trial_args de su entrada en
         configs/local_models.yaml, p. ej. "--noise_scheduler DDIM --num_inference_steps 16
-        --hold_while_closing --latch_closed"): Record as trial y Run Trials lo corren igual que en el sim."""
+        --hold_while_closing --latch_closed"): Trials lo corre igual que en el sim."""
         args = model.get("trial_args") or []
         return shlex.split(args) if isinstance(args, str) else [str(a) for a in args]
 
@@ -757,36 +827,6 @@ class StationPanel:
     def _dataset_args(model) -> list:
         """--dataset_root para los modelos cargados a mano (los del registro lo buscan solos)."""
         return ["--dataset_root", model["dataset_root"]] if model.get("dataset_root") else []
-
-    def _run_trials(self):
-        selected = self._selected_model()
-        if selected is None:
-            return
-        label, model = selected
-        grid = load_grid()
-        try:
-            positions = parse_indices(self._trial_positions.value, len(grid))
-        except ValueError as e:
-            self._trial_status.content = f"**Positions**: {e}"
-            return
-        if not grid:
-            self._trial_status.content = "**The grid is empty**: save positions in the Scene tab"
-            return
-        extra = ["--trials_per_position", str(int(self._trials_per_pos.value))]
-        if positions is not None:
-            extra += ["--positions", *map(str, positions)]
-        n = len(positions if positions is not None else grid) * int(self._trials_per_pos.value)
-        self._start_trials(label, model, extra, n)
-
-    def _start_trials(self, label, model, extra: list, n: int):
-        cmd = ["scripts/xarm5/trials/run_policy_trials.py", "--checkpoint", model["path"], *self._dataset_args(model),
-               *self._trial_args(model), "--run_name", label.removesuffix(LOCAL_SUFFIX),
-               "--robot_port", str(self.s.zmq_port),
-               "--trial_seconds", str(float(self._trial_seconds.value)), *extra]
-        self._trial_info = {"done": 0, "total": n, "last": "", "root": None, "loading": "loading the model..."}
-        self._trial_progress.value, self._trial_progress.visible = 0.0, True
-        self._trial_status.content = f"0/{n} trials — loading the model..."
-        self._start_client(cmd, label, trials=True)
 
     def _start_client(self, args, label, trials: bool, reader=None):
         """Lanza un cliente (política, ensayos, GELLO o replay) en otro proceso; su salida va a
@@ -834,6 +874,7 @@ class StationPanel:
             elif m := re.search(r"\[Trials\] (\d+)/(\d+)", line):
                 info["loading"] = None
                 info["done"] = int(m.group(1)) - 1     # el ensayo m.group(1) recién empieza
+                info["total"] = int(m.group(2))
                 info["last"] = line.split("— ", 1)[-1].strip()
             elif m := re.search(r"\[Trials\] (\d+) frames, error de agarre final ([\d.]+) m, mín ([\d.]+) m", line):
                 info["done"] += 1
@@ -842,8 +883,8 @@ class StationPanel:
             elif m := re.search(r"\[Trials\] (\d+) frames, resultado: (\w+)", line):
                 info["done"] += 1
                 info["result"] = f"last: {m.group(2)} (marked by the operator)"
-            elif m := re.search(r"\[Trials\] Resultados en (.+)", line):
-                info["root"] = m.group(1).strip()
+            elif m := re.search(r"\[Trials\] Resultados (?:de \S+ )?en (.+)", line):
+                info.setdefault("roots", []).append(m.group(1).strip())
 
     def _stop_policy(self):
         if self._policy_proc is None or self._stop_deadline is not None:
@@ -872,20 +913,9 @@ class StationPanel:
         else:
             self._policy_status.content = f"**{self._policy_label} failed** (code {code}); see the terminal"
         if self._policy_trials:
+            self._trial_info["end"] = self._policy_status.content
             self._show_trials_progress()
         self._policy_proc = None
-
-    def _show_trials_progress(self):
-        info = self._trial_info
-        done, total = info["done"], info["total"]
-        self._trial_progress.value = 100.0 * done / max(total, 1)
-        lines = [f"{done}/{total} trials" + (f" — now {info['last']}" if info["last"] and done < total else
-                                              f" — {info['loading']}" if info.get("loading") else "")]
-        if info.get("result"):
-            lines.append(info["result"])
-        if info["root"]:
-            lines.append(f"results in `{info['root']}`")
-        self._trial_status.content = "  \n".join(lines)
 
     def _kill_policy(self):
         if self._policy_proc is not None and self._policy_proc.poll() is None:
@@ -1324,11 +1354,40 @@ class StationPanel:
         try:
             from splatsim.robots.station.target_overlay import draw_grid
 
-            return draw_grid(img, projector, self.s.urdf_joint_positions(), grid, target_index, target)
+            joints = self.s.urdf_joint_positions()
+            out = draw_grid(img, projector, joints, grid, target_index, target)
+            cover = getattr(op, "leaf_cover", None) if op is not None and op.text is not None else None
+            if cover and cover.get("camera") == name:
+                out = self._draw_leaf_cover(op, cover, img, out, projector, joints, grid, target_index, target)
+            return out
         except Exception as e:   # la vista sigue aunque falle el dibujo
             print(f"[Panel] No se pudo dibujar la grilla en {name}: {e}")
             self._projectors[name] = False
             return img
+
+    def _draw_leaf_cover(self, op, cover, img, out, projector, joints, grid, target_index, target):
+        """Mide cuánto del tomate tapa la hoja en esta cámara (en la imagen sin dibujos) y lo dibuja sobre out;
+        deja la medición en op.leaf_cover_measured para run_policy_trials.py."""
+        from splatsim.robots.station.occlusion_overlay import OcclusionMeter, draw_occlusion
+        from splatsim.robots.station.target_overlay import TOMATO_RADIUS
+
+        if getattr(self, "_leaf_meter", None) is None:
+            self._leaf_meter = OcclusionMeter()
+            self._leaf_meter_prompt = None
+        key = cover.get("key")
+        if self._leaf_meter_prompt != op.id:      # pregunta nueva: "Re-measure" pide borrar la referencia
+            self._leaf_meter_prompt = op.id
+            if cover.get("reset"):
+                self._leaf_meter.reset(key)
+        point = target if target is not None else (grid[target_index] if grid and target_index is not None else None)
+        if point is None:
+            return out
+        (u, v), z = (a[0] for a in projector.project(joints, [point]))
+        if z <= 0:
+            return out
+        m = self._leaf_meter.measure(img, (u, v), projector.fx * TOMATO_RADIUS / z, key)
+        op.leaf_cover_measured = None if m is None else {**m, "camera": cover.get("camera")}
+        return draw_occlusion(out, m, float(cover.get("target", 0)), float(cover.get("tolerance", 10)))
 
     def _make_projector(self, name):
         """Proyector de la cámara: intrínsecos de configs/xarm5_real.yaml y la pose del URDF (wrist_rgb)
@@ -1399,6 +1458,13 @@ class StationPanel:
                     self._previews[name][1].visible = True
             self._op_text.content += ("\n\nIn the camera views: magenta circle = where the tomato "
                                       "goes, white dots = the other grid positions.")
+            cover = getattr(op, "leaf_cover", None)
+            if cover:
+                self._op_text.content += (
+                    f"\n\nIn {cover.get('camera')}: the bar shows how much of the tomato the leaf covers "
+                    f"(target {cover.get('target'):g}%). The blue circle is the whole tomato it measured: "
+                    "if the leaf was already in front when this question opened, press Re-measure with the "
+                    "leaf out of view first.")
         with self._op_folder:
             self._op_buttons = self.v.gui.add_button_group("Answer", op.options)
         prompt_id = op.id

@@ -55,7 +55,7 @@ from .trail import EETrail
 class XArm5PybulletRobotServerCamera(OperatorMixin, XArm5SimBase):
     # métodos que el cliente puede llamar por ZMQ además de los de ZMQRobotServer
     REMOTE_METHODS = ("reset_robot", "set_tomato_tilt", "start_recording", "stop_recording", "get_preview",
-                      "set_control_mode", "operator_prompt", "operator_answer", "measure_occlusion",
+                      "set_control_mode", "operator_prompt", "operator_answer", "operator_leaf_cover", "measure_occlusion",
                       "place_trial_leaf", "robot_urdf", "set_camera_jitter", "set_background_leaves")
 
     def __init__(self, traj_save_path: str | None = None, move_apple: bool = False,

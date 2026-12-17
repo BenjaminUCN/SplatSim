@@ -56,7 +56,7 @@ def _min_jerk(tau: float) -> float:
 
 class XArm5RealServer(OperatorMixin):
     REMOTE_METHODS = ("reset_robot", "start_recording", "stop_recording", "set_control_mode",
-                      "operator_prompt", "operator_answer", "arm_status", "safety_floor_lease")
+                      "operator_prompt", "operator_answer", "operator_leaf_cover", "arm_status", "safety_floor_lease")
 
     def __init__(self, robot, cameras: dict, port: int = 6001, host: str = "127.0.0.1",
                  control_hz: int = 30, panel_port: int | None = 8080,
@@ -65,7 +65,8 @@ class XArm5RealServer(OperatorMixin):
                  urdf_path: str | None = None, min_flange_z: float | None = None,
                  keepout: dict | None = None,
                  camera_intrinsics: dict | None = None, camera_poses: dict | None = None,
-                 config_path: str | None = None):
+                 config_path: str | None = None, policy_options: dict | None = None,
+                 trial_options: dict | None = None):
         """robot: el driver XArmRobot (o algo con su interfaz); cameras: nombre -> cliente de
         cámara con read() -> (imagen RGB HxWx3, profundidad), p.ej. gello ZMQClientCamera."""
         self.robot = robot
@@ -82,6 +83,10 @@ class XArm5RealServer(OperatorMixin):
         self.camera_poses = {k: v for k, v in (camera_poses or {}).items() if v}
         # configs/xarm5_real.yaml: el panel cambia ahí qué RealSense va con cada nombre (camera_setup.py)
         self.camera_config_path = config_path
+        # valores iniciales de Policy → Inference en el panel (policy_options de configs/xarm5_real.yaml)
+        self.policy_options = dict(policy_options or {})
+        # valores iniciales de la pestaña Trials (trial_options del yaml)
+        self.trial_options = dict(trial_options or {})
         # piso de seguridad: no acepta objetivos con la brida (link_eef) bajo esta altura (m, desde la
         # base del brazo); None = sin piso. La cinemática sale del URDF del panel
         self.min_flange_z = min_flange_z

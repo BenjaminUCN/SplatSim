@@ -287,7 +287,8 @@ def launch_robot_server(args: Args):
             camera_intrinsics={name: cam.get("intrinsics")
                                for name, cam in (cfg.get("cameras") or {}).items()},
             camera_poses={name: cam.get("pose") for name, cam in (cfg.get("cameras") or {}).items()},
-            config_path=args.real_config)
+            config_path=args.real_config, policy_options=cfg.get("policy_options"),
+            trial_options=cfg.get("trial_options"))
 
     else:
         if args.robot == "xarm":

@@ -88,8 +88,16 @@ class Args:
     # carpetas y salta cada (posición, ensayo) que el modelo ya tiene en su trials.csv. Hay que pasar los
     # mismos --models/--model, --positions y --trials_per_position: los bloques se comprueban contra lo grabado
     resume: str | None = None
+    # robot real: hoja delante del tomate en una cámara (p. ej. base_left_rgb), tapando leaf_cover_pct % de él
+    # (± leaf_cover_tol). Antes de cada ensayo el panel mide en vivo cuánto tapa
+    # (splatsim/robots/station/occlusion_overlay.py) y la medición queda en trials.csv (leaf_cover_measured)
+    leaf_cover_camera: str | None = None
+    leaf_cover_pct: float = 50.0
+    leaf_cover_tol: float = 10.0
+    # etiqueta libre de la condición de la corrida (p. ej. wind, lamp_left, occl_left): columna condition
+    condition: str = ""
     # ensayos en la posición actual del tomate, sin moverlo (en vez de recorrer la grilla): lo usa
-    # "Record as trial" del panel; pos_idx es el índice de la grilla si coincide (a 1 cm), si no -1
+    # "Record one trial here" de la pestaña Trials del panel; pos_idx es el índice de la grilla si coincide (a 1 cm), si no -1
     here: bool = False
     # oclusión con hojas: por cada posición y cada objetivo (%), una hoja de leaf_dir ajustada a ese
     # objetivo en las cámaras base (0 = sin hoja). La hoja depende solo de leaf_seed y la posición,
@@ -338,6 +346,35 @@ def lower_columns(mm: float, log: list[dict]) -> dict:
             "lower_flange_dz_mm": first.get("flange_dz_mm"), "lower_wait_steps": first.get("wait_steps"),
             "lower_stop_actual": joints(first.get("stop_actual")),
             "lower_end_actual": joints(first.get("end_actual"))}
+
+
+def place_leaf_cover(robot, args: Args, title: str, key: str, pos_idx, apple_pos, apple_grid) -> dict | None:
+    """Pide poner la hoja delante del tomate en args.leaf_cover_camera mientras el panel mide cuánto tapa;
+    devuelve las columnas leaf_cover_* con la medición al apretar Start, o None si el operador detiene.
+    key: la referencia del tomate entero se conserva entre los modelos del mismo bloque (key)."""
+    cam, pct, tol = args.leaf_cover_camera, args.leaf_cover_pct, args.leaf_cover_tol
+    reset = False
+    while True:
+        answer = ask_operator(
+            robot, f"{title}: put the leaf in front of the tomato in {cam} so it covers {pct:g}% of it "
+            f"(± {tol:g}). Start with the leaf out of view so the panel measures the whole tomato, then move it "
+            "in; Re-measure if the blue circle is not the whole tomato", ["Start", "Re-measure", "Stop trials"],
+            target_index=pos_idx, target=apple_pos, grid=[list(map(float, p)) for p in apple_grid],
+            leaf_cover={"camera": cam, "target": pct, "tolerance": tol, "key": key, "reset": reset})
+        if answer != "Re-measure":
+            break
+        reset = True
+    if answer == "Stop trials":
+        return None
+    measured = call(robot, "operator_leaf_cover") or {}
+    occ = measured.get("occluded_pct")
+    if occ is None:
+        print(f"[Trials] AVISO: el panel no midió la hoja en {cam} (¿vista apagada o sin tomate?)")
+    elif abs(occ - pct) > tol:
+        print(f"[Trials] AVISO: la hoja tapa {occ:.0f}% del tomate en {cam}, fuera de {pct:g} ± {tol:g}")
+    else:
+        print(f"[Trials] Hoja en {cam}: tapa {occ:.0f}% del tomate")
+    return {"leaf_cover_camera": cam, "leaf_cover_target": pct, "leaf_cover_measured": "" if occ is None else occ}
 
 
 def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_point,
@@ -653,7 +690,8 @@ def main(args: Args) -> None:
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
               "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
               "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck",
-              "block", "model_order", "cut_outcome"]
+              "block", "model_order", "cut_outcome", "condition",
+              "leaf_cover_camera", "leaf_cover_target", "leaf_cover_measured"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -735,6 +773,13 @@ def main(args: Args) -> None:
                 run["fields"] = reader.fieldnames
                 for r in reader:
                     run["done"][(int(r["pos_idx"]), int(r["trial"]))] = r.get("block")
+    if args.leaf_cover_camera:
+        if not manual:
+            raise SystemExit("--leaf_cover_camera: solo en el robot real (en el sim, --occlusion_targets)")
+        if args.leaf_cover_camera not in first_obs:
+            raise SystemExit(f"--leaf_cover_camera {args.leaf_cover_camera}: el servidor no tiene esa cámara")
+        if "wrist" in args.leaf_cover_camera:
+            print("[Trials] AVISO: desde home la muñeca no ve el tomate; el panel no podrá medir la hoja")
     if args.resume and targets != [None]:
         raise SystemExit("--resume no funciona con --occlusion_targets")
     if args.resume:
@@ -837,7 +882,16 @@ def main(args: Args) -> None:
                                     call(robot, "reset_robot")
                                     if not open_pruner(robot):
                                         print("[Trials] AVISO: la cortadora sigue sin abrir; el ensayo parte igual")
+                                if args.leaf_cover_camera:
+                                    leaf_cover = place_leaf_cover(robot, args, f"Trial {n}/{total}{which}",
+                                                                  f"{rounds - 1}", pos_idx, apple_pos, apple_grid)
+                                    if leaf_cover is None:
+                                        stop = True
+                                        break
+                            if not (manual and args.leaf_cover_camera):
+                                leaf_cover = {}
                             metadata = {"pos_idx": pos_idx, "trial": trial, "apple_position": apple_pos,
+                                        "condition": args.condition, **leaf_cover,
                                         "trial_seconds": args.trial_seconds, "manual": manual,
                                         "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else None,
                                         "n_action_steps": agent.policy.config.n_action_steps,
@@ -945,7 +999,7 @@ def main(args: Args) -> None:
                             # bloque (posición × ensayo, en el orden en que se corrió) y lugar del modelo en él (1 =
                             # primero): con --models el orden rota de bloque en bloque; sirve para ver si el desgaste
                             # del tomate entre modelos del mismo bloque favorece a alguno
-                            row.update(block=rounds - 1, model_order=m + 1)
+                            row.update(block=rounds - 1, model_order=m + 1, condition=args.condition, **leaf_cover)
                             run["writer"].writerow(row)
                             run["file"].flush()
                             if manual:

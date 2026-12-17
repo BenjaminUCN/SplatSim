@@ -54,6 +54,20 @@ cameras:
                    intrinsics: [455.07, 454.86, 321.49, 191.04], pose: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.607, 0.0, 1.907]}}  # D435i, right of the arm, printed platform since 2026-11-27
 recordings: ~/data/bc_data/real   # default folder for recordings (r/s + Enter, panel)
 max_record_seconds: 120
+# initial values of the panel's Policy -> Inference options (Run and the Trials tab pass them to
+# run_env_sim.py / run_policy_trials.py): the settings of the Dec 7 and Dec 14 real trials
+policy_options:
+  noise_scheduler: DDIM
+  num_inference_steps: 8
+  hold_while_closing: true
+  latch_closed: true
+  close_detector: ~/data/experiments/261127_home/detector_a4rscdm
+# initial values of the panel's Trials tab (the Dec 14 round: 4x4 grid, positions 4-15, 3 trials, 30 s)
+trial_options:
+  grid: configs/eval_grid_4x4.yaml
+  positions: 4-15
+  trials_per_position: 3
+  trial_seconds: 30
 # URDF shown in the control panel's 3D view (null = the one of --robot_name in objects.yaml)
 # B3 pruner + D415 upside down on the 15 deg wedge and shift plate, camera fitted to the real scan
 # (scene xarm5_realscan_v1w100, the one A0-RS trained on). Build it with:
