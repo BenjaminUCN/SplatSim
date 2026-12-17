@@ -75,7 +75,10 @@ trial_options:
 #   --dst $U/xarm5_b3_d415_w15_s50_rs.urdf --mesh-dir splatsim/robot_definitions/meshes/hand_held_b3 --camera-down
 #   --lens-camera --camera-model d415 --camera-wedge-deg 15 --no-real-blade --camera-shift-mm 50.4 0 5 --camera-flipped
 #   --camera-fit-deg 1.79 -1.34 -1.06
-urdf: ~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf
+# The real server uses a copy without the wrist_camera_vis_{x,y,z} axes (the panel draws the cameras itself):
+# the same command with --no-camera-axes and --dst $U/xarm5_b3_d415_w15_s50_rs_noaxes.urdf. Same kinematics; the
+# sim scenes keep the URDF with the axes, since dropping links shifts the PyBullet link indices after them.
+urdf: ~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs_noaxes.urdf
 # Gripper. type: pruner = cutting pruner B3 (XL330-M288 + three gear stages, 788 deg of servo)
 # with an OpenRB-150 running the usb_to_dynamixel example; xl330 = hand_held_XL330 (under one turn);
 # xarm = the xArm gripper, through the arm's controller.

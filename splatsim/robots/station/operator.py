@@ -15,8 +15,9 @@ class OperatorPrompt:
         self.target_index: int | None = None
         self.target: tuple | None = None
         self.grid: list | None = None
-        # hoja delante del tomate (run_policy_trials.py --leaf_cover_camera): {camera, target, tolerance, key};
-        # el panel mide cuánto tapa y deja la última medición en leaf_cover_measured
+        # hoja delante del tomate (run_policy_trials.py --leaf_conditions): {camera, target, tolerance, key}
+        # (camera None: sin hoja); el panel mide cuánto tapa en cada cámara y deja en leaf_cover_measured
+        # {cámara: última medición o None}
         self.leaf_cover: dict | None = None
         self.leaf_cover_measured: dict | None = None
 
@@ -57,5 +58,5 @@ class OperatorMixin:
 
     def operator_leaf_cover(self) -> dict | None:
         """La última medición del panel de cuánto tapa la hoja (la de la pregunta abierta o la recién
-        respondida): occluded_pct, visible_px, reference_px, u, v, r_px."""
+        respondida), por cámara: {cámara: {occluded_pct, visible_px, reference_px, u, v, r_px} o None}."""
         return self.operator.leaf_cover_measured

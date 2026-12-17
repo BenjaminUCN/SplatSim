@@ -59,14 +59,14 @@ MODEL_DEFAULT = "model default"
 SAMPLER_CHOICES = (MODEL_DEFAULT, "DDIM", "DDPM", "flow")   # Policy → Inference → Sampler
 PREVIEW_PERIOD = 0.5   # s entre vistas previas (en el sim cuesta un render del splat)
 URDF_PERIOD = 0.05     # s entre actualizaciones del URDF en la escena 3D
-PREVIEW_DEFAULT = ("base_rgb", "wrist_rgb")  # vistas activas al abrir el panel
+PREVIEW_DEFAULT = ("base_left_rgb", "wrist_rgb", "base_right_rgb")  # vistas activas al abrir el panel
 PREVIEW_BASE_FALLBACK = "base_left_rgb"     # si no hay base_rgb (real con 3 cámaras), se muestra esta
 TARGET_GRIDS = (APPLE_GRID_PATH, EVAL_GRID_PATH)  # grillas que el panel real puede proyectar
 TARGET_CAMERA = "wrist_rgb"                 # cámara que se activa con la grilla del tomate (robot real)
 PREVIEW_H, PREVIEW_W = 240, 320              # tamaño de las vistas (la mitad de la imagen)
 PREVIEW_PANEL_WIDTH = 360
 # mientras el operador pone el tomate en la grilla: vistas a resolución completa y el panel más ancho
-PLACING_PANEL_WIDTH = 720
+PLACING_PANEL_WIDTH = 960
 MAIN_PANEL_WIDTH = 380
 STOP_TIMEOUT = 5.0     # s que se espera a que la política termine tras Ctrl+C antes de matarla
 TOOLS_PERIOD = 1.0     # s entre revisiones del estado de las herramientas
@@ -83,6 +83,32 @@ TOOLS = (
     ("Training queue", "scripts/xarm5/training/train_server.py", 8082,
      "Queue trainings; stopping this panel does not stop a training in progress"),
 )
+
+
+def preview_mosaic(views: list, tile_w: int = 640) -> np.ndarray:
+    """[(nombre, imagen RGB)] en 2 columnas de tile_w de ancho, con su nombre; con un número impar la
+    última va centrada. Una sola vista: tal cual (escalada a tile_w)."""
+    import cv2
+    if not views:
+        return np.zeros((PREVIEW_H, PREVIEW_W, 3), np.uint8)
+    h0, w0 = views[0][1].shape[:2]
+    tile_h = int(round(tile_w * h0 / w0))
+    tiles = []
+    for name, img in views:
+        tile = cv2.resize(img, (tile_w, tile_h), interpolation=cv2.INTER_AREA) if img.shape[:2] != (tile_h, tile_w) \
+            else img.copy()
+        for color, width in (((0, 0, 0), 4), ((255, 255, 255), 1)):
+            cv2.putText(tile, name, (10, 28), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, width, cv2.LINE_AA)
+        tiles.append(tile)
+    if len(tiles) == 1:
+        return tiles[0]
+    rows = (len(tiles) + 1) // 2
+    out = np.zeros((rows * tile_h, 2 * tile_w, 3), np.uint8)
+    for i, tile in enumerate(tiles):
+        r, c = divmod(i, 2)
+        x = tile_w // 2 if (i == len(tiles) - 1 and len(tiles) % 2) else c * tile_w
+        out[r * tile_h:(r + 1) * tile_h, x:x + tile_w] = tile
+    return out
 
 
 def parse_indices(text: str, n: int) -> list[int] | None:
@@ -124,6 +150,7 @@ class StationPanel(TrialsTabMixin):
         self.v.scene.add_grid("/ground", width=2.0, height=2.0, cell_size=0.1, section_size=0.5)
         self._ee = self.v.scene.add_frame("/ee", axes_length=0.06, axes_radius=0.004)
         self._urdf = self._load_urdf()
+        self._base_cams = self._load_base_cameras()
         self._projectors = {}    # cámara -> proyector de la grilla del tomate (False: no hay)
 
         # panel principal a la derecha, en pestañas por tarea; vistas de cámara en
@@ -168,6 +195,27 @@ class StationPanel(TrialsTabMixin):
         except ImportError:
             print("[Panel] Falta yourdfpy para mostrar el robot: pip install yourdfpy==0.0.60")
             return None
+
+    def _load_base_cameras(self):
+        """Robot real: las cámaras base con pose en el yaml, en la escena 3D (base_cameras_view.py)."""
+        poses = getattr(self.s, "camera_poses", None) or {}
+        if not poses:
+            return None
+        flips = {}
+        path = getattr(self.s, "camera_config_path", None)
+        if path and os.path.exists(path):
+            with open(path) as f:
+                flips = {n: bool((c or {}).get("flip")) for n, c in ((yaml.safe_load(f) or {}).get("cameras") or {}).items()}
+        intrinsics = getattr(self.s, "camera_intrinsics", None) or {}
+        cameras = {n: {"pose": p, "intrinsics": intrinsics.get(n), "flip": flips.get(n, False)}
+                   for n, p in poses.items()}
+        try:
+            from splatsim.robots.station.base_cameras_view import BaseCamerasView
+            view = BaseCamerasView(self.v, cameras, getattr(self.s, "urdf_path", None))
+        except Exception as e:           # solo es una ayuda visual: el panel sigue sin ella
+            print(f"[Panel] No se pudieron dibujar las cámaras base: {e}")
+            return None
+        return view if view.names else None
 
     def _update_urdf(self):
         if self._urdf is not None and self._urdf.visible:
@@ -552,6 +600,12 @@ class StationPanel(TrialsTabMixin):
                 show = self.v.gui.add_checkbox("Show robot (URDF)", True,
                                                hint="The robot's URDF in the 3D view, following its joints")
                 show.on_update(lambda _: setattr(self._urdf, "visible", show.value))
+            if self._base_cams is not None:
+                show_cams = self.v.gui.add_checkbox(
+                    "Show base cameras", True,
+                    hint=f"{', '.join(self._base_cams.names)}: field of view, body and name at their pose "
+                         "in the real config (the same the tomato grid is projected with)")
+                show_cams.on_update(lambda _: setattr(self._base_cams, "visible", show_cams.value))
             self._build_robot_extra()
         self._on_user(mode, lambda h: self.s.set_control_mode(h.value))
         self._on_user(hz, self._set_control_hz)
@@ -1086,7 +1140,12 @@ class StationPanel(TrialsTabMixin):
         with panel.add_tab("Cameras", viser.Icon.CAMERA):
             # un arreglo (configs/camera_poses.yaml) marca de una vez sus cámaras
             arrangement = self.v.gui.add_dropdown(
-                "Arrangement", ["custom", *arrangements], initial_value="custom")
+                "Arrangement", ["custom", *arrangements], initial_value="3cam")
+            # mientras se pone el tomate: las vistas en una sola imagen de 2 columnas (2 arriba, la tercera
+            # centrada abajo), para ver las 3 sin scroll; las casillas y vistas sueltas se ocultan
+            self._mosaic = self.v.gui.add_image(np.zeros((PREVIEW_H, PREVIEW_W, 3), np.uint8),
+                                                label="Placing the tomato", format="jpeg", visible=False)
+            self._arrangement = arrangement
             shown = set(PREVIEW_DEFAULT)
             if "base_rgb" not in self.s.preview_cameras:
                 shown.add(PREVIEW_BASE_FALLBACK)
@@ -1333,9 +1392,25 @@ class StationPanel(TrialsTabMixin):
             print(f"[Panel] {e}")
             self._last_preview = time.monotonic() + 3.0
             return
-        for name, img in images.items():
-            img = self._draw_target(name, img)
-            self._previews[name][1].image = img if self._placing else img[::2, ::2]
+        drawn = {name: self._draw_target(name, img) for name, img in images.items()}
+        if self._placing:
+            # bases arriba (izquierda | derecha), muñeca abajo al centro
+            order = sorted((n for n in names if n in drawn), key=lambda n: (n.startswith("wrist"), n))
+            self._mosaic.image = preview_mosaic([(name, drawn[name]) for name in order])
+            return
+        for name, img in drawn.items():
+            self._previews[name][1].image = img[::2, ::2]
+
+    def _set_placing_view(self, placing: bool):
+        """Mosaico grande mientras se pone el tomate; al responder, las vistas sueltas de siempre."""
+        self._placing = placing
+        self._preview_panel.set_width(PLACING_PANEL_WIDTH if placing else PREVIEW_PANEL_WIDTH)
+        self._mosaic.visible = placing
+        self._arrangement.visible = not placing
+        for show, image in self._previews.values():
+            show.visible = not placing
+            image.visible = show.value and not placing
+        self._last_preview = 0.0         # redibuja ya
 
     def _draw_target(self, name, img):
         """La imagen con la grilla del tomate y la posición pedida, mientras el operador la pone."""
@@ -1357,26 +1432,27 @@ class StationPanel(TrialsTabMixin):
             joints = self.s.urdf_joint_positions()
             out = draw_grid(img, projector, joints, grid, target_index, target)
             cover = getattr(op, "leaf_cover", None) if op is not None and op.text is not None else None
-            if cover and cover.get("camera") == name:
-                out = self._draw_leaf_cover(op, cover, img, out, projector, joints, grid, target_index, target)
+            if cover:                    # todas las cámaras: la de la hoja con su objetivo, las demás despejadas
+                out = self._draw_leaf_cover(name, op, cover, img, out, projector, joints, grid, target_index, target)
             return out
         except Exception as e:   # la vista sigue aunque falle el dibujo
             print(f"[Panel] No se pudo dibujar la grilla en {name}: {e}")
             self._projectors[name] = False
             return img
 
-    def _draw_leaf_cover(self, op, cover, img, out, projector, joints, grid, target_index, target):
+    def _draw_leaf_cover(self, name, op, cover, img, out, projector, joints, grid, target_index, target):
         """Mide cuánto del tomate tapa la hoja en esta cámara (en la imagen sin dibujos) y lo dibuja sobre out;
-        deja la medición en op.leaf_cover_measured para run_policy_trials.py."""
+        deja la medición en op.leaf_cover_measured[name] para run_policy_trials.py. En la cámara de la hoja
+        el objetivo es su %; en las demás, 0 (deben quedar despejadas). camera None: sin hoja en ninguna."""
         from splatsim.robots.station.occlusion_overlay import OcclusionMeter, draw_occlusion
         from splatsim.robots.station.target_overlay import TOMATO_RADIUS
 
         if getattr(self, "_leaf_meter", None) is None:
             self._leaf_meter = OcclusionMeter()
-            self._leaf_meter_prompt = None
-        key = cover.get("key")
-        if self._leaf_meter_prompt != op.id:      # pregunta nueva: "Re-measure" pide borrar la referencia
-            self._leaf_meter_prompt = op.id
+            self._leaf_meter_prompt = {}
+        key = (cover.get("key"), name)         # referencia del tomate entero por cámara
+        if self._leaf_meter_prompt.get(name) != op.id:   # pregunta nueva: "Re-measure" pide borrar la referencia
+            self._leaf_meter_prompt[name] = op.id
             if cover.get("reset"):
                 self._leaf_meter.reset(key)
         point = target if target is not None else (grid[target_index] if grid and target_index is not None else None)
@@ -1386,8 +1462,12 @@ class StationPanel(TrialsTabMixin):
         if z <= 0:
             return out
         m = self._leaf_meter.measure(img, (u, v), projector.fx * TOMATO_RADIUS / z, key)
-        op.leaf_cover_measured = None if m is None else {**m, "camera": cover.get("camera")}
-        return draw_occlusion(out, m, float(cover.get("target", 0)), float(cover.get("tolerance", 10)))
+        measured = op.leaf_cover_measured if isinstance(op.leaf_cover_measured, dict) else {}
+        measured[name] = m
+        op.leaf_cover_measured = measured
+        leaf_here = cover.get("camera") == name
+        return draw_occlusion(out, m, float(cover.get("target", 0)) if leaf_here else 0.0,
+                              float(cover.get("tolerance", 10)), clear=not leaf_here)
 
     def _make_projector(self, name):
         """Proyector de la cámara: intrínsecos de configs/xarm5_real.yaml y la pose del URDF (wrist_rgb)
@@ -1441,11 +1521,8 @@ class StationPanel(TrialsTabMixin):
             self._op_buttons.remove()
             self._op_buttons = None
         placing = op.text is not None and (op.grid is not None or op.target is not None)
-        if placing != getattr(self, "_placing", placing) and getattr(self, "_preview_panel", None) is not None:
-            # vistas grandes para alinear el tomate con la grilla; al responder vuelven a su tamaño
-            self._placing = placing
-            self._preview_panel.set_width(PLACING_PANEL_WIDTH if placing else PREVIEW_PANEL_WIDTH)
-            self._last_preview = 0.0     # redibuja ya con el tamaño nuevo
+        if not placing and getattr(self, "_placing", False):
+            self._set_placing_view(False)
         if op.text is None:
             self._op_folder.visible = False
             return
@@ -1455,14 +1532,18 @@ class StationPanel(TrialsTabMixin):
             for name in getattr(self.s, "camera_intrinsics", None) or {}:
                 if name in self._previews:
                     self._previews[name][0].value = True
-                    self._previews[name][1].visible = True
+            if getattr(self, "_preview_panel", None) is not None:
+                # vistas grandes para alinear el tomate con la grilla; al responder vuelven a su tamaño
+                self._set_placing_view(True)
             self._op_text.content += ("\n\nIn the camera views: magenta circle = where the tomato "
                                       "goes, white dots = the other grid positions.")
             cover = getattr(op, "leaf_cover", None)
             if cover:
                 self._op_text.content += (
-                    f"\n\nIn {cover.get('camera')}: the bar shows how much of the tomato the leaf covers "
-                    f"(target {cover.get('target'):g}%). The blue circle is the whole tomato it measured: "
+                    (f"\n\nIn {cover.get('camera')}: the bar shows how much of the tomato the leaf covers "
+                     f"(target {cover.get('target'):g}%); the other views must stay clear (0%)."
+                     if cover.get("camera") else "\n\nNo leaf this time: every view must stay clear (0%).")
+                    + " The blue circle is the whole tomato it measured: "
                     "if the leaf was already in front when this question opened, press Re-measure with the "
                     "leaf out of view first.")
         with self._op_folder:

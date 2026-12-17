@@ -27,6 +27,14 @@ DEFAULT_SRC = "~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5.urdf"
 DEFAULT_ROLL_DEG = 180.0
 
 
+def drop_camera_axes(text: str) -> str:
+    """El URDF sin los links wrist_camera_vis_{x,y,z} ni sus joints."""
+    import re
+    for tag in ("link", "joint"):
+        text = re.sub(rf'[ \t]*<{tag} name="wrist_camera_vis_[xyz]_{tag}"[^>]*>.*?</{tag}>[ \t]*\n', "", text, flags=re.S)
+    return text
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--src", default=DEFAULT_SRC)
@@ -61,6 +69,9 @@ def main() -> None:
                         help="leave out blade_pivot/heel/mid/tip_link (the measured pruner, see REAL_PIVOT_MM)")
     parser.add_argument("--blade-tip-mm", type=float,
                         help="real pivot -> blade tip distance in mm (default: BLADE_TIP in hand_held.py)")
+    parser.add_argument("--no-camera-axes", action="store_true",
+                        help="drop the wrist_camera_vis_{x,y,z} cylinders (camera axes; the panel draws its own "
+                             "gizmo). Changes the PyBullet link indices after them: only for URDFs the sim does not use")
     args = parser.parse_args()
     if len(args.camera_fit_deg) not in (2, 3):
         parser.error("--camera-fit-deg takes PITCH YAW [ROLL]")
@@ -75,6 +86,11 @@ def main() -> None:
                       blade_tip_radius_mm=args.blade_tip_mm, lens_camera=args.lens_camera,
                       camera_wedge_deg=args.camera_wedge_deg, camera_fit_deg=tuple(args.camera_fit_deg),
                       camera_model=args.camera_model, camera_shift_mm=tuple(args.camera_shift_mm), camera_flipped=args.camera_flipped)
+    if args.no_camera_axes:
+        with open(dst) as f:
+            text = f.read()
+        with open(dst, "w") as f:
+            f.write(drop_camera_axes(text))
     print(f"Wrote {dst}")
     print(f"Removed links: {', '.join(info['removed'])}")
     print(f"Kept and moved to {info['parent']}: {', '.join(info['reparented']) or '-'}")

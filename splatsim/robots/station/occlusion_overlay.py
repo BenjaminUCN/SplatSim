@@ -10,7 +10,9 @@ una hoja delante del tomate en esa cámara. Mientras la pregunta está abierta, 
   2. Visible: los píxeles rojos dentro del círculo del tomate de referencia (un poco agrandado).
   3. Tapado = 1 - visible / referencia, en %; verde si está dentro de target ± tolerance.
 
-El panel dibuja el círculo de referencia, el rojo que se ve y una barra con el % y el objetivo.
+El panel dibuja el círculo de referencia, el rojo que se ve y una barra con el % y el objetivo. Lo mide en
+todas las cámaras con proyección: en la de la hoja el objetivo es leaf_cover_pct; en las demás, 0 (deben
+quedar despejadas, así la prueba es que la política se arregla con las otras cámaras).
 """
 import cv2
 import numpy as np
@@ -49,12 +51,15 @@ class OcclusionMeter:
         return self.last
 
 
-def draw_occlusion(img: np.ndarray, m: dict | None, target: float, tolerance: float) -> np.ndarray:
-    """Copia de img (RGB) con el círculo de referencia, el rojo visible teñido y una barra con el %."""
+def draw_occlusion(img: np.ndarray, m: dict | None, target: float, tolerance: float,
+                   clear: bool = False) -> np.ndarray:
+    """Copia de img (RGB) con el círculo de referencia, el rojo visible teñido y una barra con el %.
+    clear: cámara que debe quedar sin hoja (objetivo 0)."""
     out = img.copy()
     h, w = out.shape[:2]
     if m is None:
-        _bar_text(out, "Leaf cover: no tomato found near the grid point", BAD)
+        _bar_text(out, "Leaf: tomato not visible in this view" if clear else
+                  "Leaf cover: no tomato found near the grid point", WARN if clear else BAD)
         return out
     u, v, r = m["u"], m["v"], m["r_px"]
     _, mask, (x0, y0, x1, y1) = red_in_circle(img, u, v, GROW * r)
@@ -74,8 +79,12 @@ def draw_occlusion(img: np.ndarray, m: dict | None, target: float, tolerance: fl
     cv2.rectangle(out, (xs(target - tolerance), by0), (xs(target + tolerance), by1), (70, 110, 70), -1)
     cv2.rectangle(out, (bx0, by0 + 5), (xs(occ), by1 - 5), color, -1)
     cv2.line(out, (xs(target), by0 - 4), (xs(target), by1 + 4), (255, 255, 255), 2)
-    hint = "OK" if err <= tolerance else ("cover more" if occ < target else "cover less")
-    _bar_text(out, f"Leaf covers {occ:.0f}% of the tomato (target {target:g} +/- {tolerance:g}): {hint}", color)
+    if clear:
+        hint = "clear, OK" if err <= tolerance else "the leaf shows here: move it"
+        _bar_text(out, f"No leaf here: {occ:.0f}% covered (max {tolerance:g}): {hint}", color)
+    else:
+        hint = "OK" if err <= tolerance else ("cover more" if occ < target else "cover less")
+        _bar_text(out, f"Leaf covers {occ:.0f}% of the tomato (target {target:g} +/- {tolerance:g}): {hint}", color)
     return out
 
 

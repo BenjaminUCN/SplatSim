@@ -42,10 +42,13 @@ def csv_rows(path: str) -> int:
 
 
 def run_index(csv_path: str, n_models: int) -> int | None:
-    """Lugar del modelo en la lista --models de la corrida, deducido de su rotación: en el bloque b
-    el orden empieza en el modelo b % n, así que model_order m es el modelo (b + m - 1) % n."""
+    """Lugar del modelo en la lista --models de la corrida: la columna model_index, o (corridas sin ella, de
+    antes de las condiciones de hoja) deducido de su rotación: en el bloque b el orden empieza en el modelo
+    b % n, así que model_order m es el modelo (b + m - 1) % n."""
     with open(csv_path) as f:
         for row in csv.DictReader(f):
+            if (row.get("model_index") or "").strip().isdigit():
+                return int(row["model_index"])
             try:
                 return (int(row["block"]) + int(row["model_order"]) - 1) % n_models
             except (KeyError, TypeError, ValueError):
@@ -97,11 +100,19 @@ class TrialsTabMixin:
                 "Condition", str(opts.get("condition") or ""),
                 hint="Free label saved in trials.csv (condition column), e.g. baseline, wind, lamp_left, "
                      "occl_base_left")
-            cams = [NO_LEAF, *getattr(self.s, "camera_names", [])]
-            self._trial_leaf_cam = self.v.gui.add_dropdown(
-                "Leaf in front of", cams, initial_value=NO_LEAF,
-                hint="--leaf_cover_camera (real robot): before each trial the camera view shows how much "
-                     "of the tomato the leaf covers; press Start when the bar is green")
+        with self.v.gui.add_folder("Leaf occlusion"):
+            self.v.gui.add_markdown("*Real robot. Ticked conditions all run with the tomato in the same place "
+                                    "(`--leaf_conditions`): a leaf covering the tomato in that camera while the "
+                                    "others stay clear. Each camera runs only the models that use it.*")
+            self._trial_leaf_conds = {NO_LEAF: self.v.gui.add_checkbox(
+                "No leaf", True, hint="Baseline in the same rounds: the leaf out of every view")}
+            for cam in getattr(self.s, "camera_names", []):
+                self._trial_leaf_conds[cam] = self.v.gui.add_checkbox(
+                    f"Leaf on {cam}", False,
+                    hint=f"The leaf covers the tomato in {cam}; the panel shows the cover in every view")
+            self._trial_leaf_all = self.v.gui.add_checkbox(
+                "All models in every condition", False,
+                hint="--leaf_all_models: also run the models that do not use the covered camera")
             self._trial_leaf_pct = self.v.gui.add_number("Leaf covers %", 50.0, min=0.0, max=100.0, step=5.0,
                                                          hint="--leaf_cover_pct")
             self._trial_leaf_tol = self.v.gui.add_number("Tolerance ± %", 10.0, min=1.0, max=50.0, step=1.0,
@@ -110,7 +121,7 @@ class TrialsTabMixin:
             self._trial_resume = self.v.gui.add_dropdown(
                 "Run", [NEW_RUN], hint="--resume: continue a stopped run of the checked models in its own "
                                        "folders, skipping the trials already in its trials.csv. Use the same "
-                                       "grid, positions and trials per position")
+                                       "grid, positions, trials per position and leaf conditions")
             refresh = self.v.gui.add_button("Refresh runs")
             self._trial_resume_info = self.v.gui.add_markdown("")
         self._trial_inference = self.v.gui.add_markdown("")
@@ -133,6 +144,8 @@ class TrialsTabMixin:
         self._on_user(self._trial_positions, lambda _: self._show_trial_grid())
         self._on_user(self._trials_per_pos, lambda _: self._show_trial_grid())
         self._on_user(self._trial_resume, lambda _: self._show_resume_info())
+        for box in (*self._trial_leaf_conds.values(), self._trial_leaf_all):
+            self._on_user(box, lambda _: self._show_trial_grid())
         self._on_click(refresh, self._refresh_resume)
         self._on_click(run, self._run_trials)
         self._on_click(here, self._record_trial_here)
@@ -188,8 +201,21 @@ class TrialsTabMixin:
         except ValueError as e:
             return f"Positions: {e}"
         n_pos = len(positions if positions is not None else grid)
-        total = n_pos * int(self._trials_per_pos.value) * max(len(self._trial_models()), 1)
+        models = self._trial_models()
+        per_round = sum(len(self._condition_models(models, c)) for c in self._leaf_conditions()) \
+            if self._leaf_conditions() else len(models)
+        total = n_pos * int(self._trials_per_pos.value) * max(per_round, 1)
         return grid, positions, total
+
+    def _leaf_conditions(self) -> list:
+        """Condiciones marcadas ("none" y cámaras); [] si no hay ninguna cámara (sin hojas)."""
+        conds = [c for c, box in self._trial_leaf_conds.items() if box.value]
+        return conds if any(c != NO_LEAF for c in conds) else []
+
+    def _condition_models(self, models, cond) -> list:
+        if cond == NO_LEAF or self._trial_leaf_all.value:
+            return models
+        return [(label, m) for label, m in models if cond in m.get("cameras", [])]
 
     def _show_trial_grid(self):
         plan = self._trial_plan()
@@ -197,12 +223,17 @@ class TrialsTabMixin:
             self._trial_grid_info.content = f"**⚠ {plan}**"
             return
         grid, positions, total = plan
-        n_models = len(self._trial_models())
-        minutes = total * (float(self._trial_seconds.value) + 45) / 60   # ~45 s por ensayo de reset y respuesta
-        self._trial_grid_info.content = (
-            f"{len(positions) if positions is not None else len(grid)} of {len(grid)} positions × "
-            f"{int(self._trials_per_pos.value)} × {n_models} model{'s' if n_models != 1 else ''} = "
-            f"**{total} trials** (~{minutes / 60:.1f} h)")
+        models = self._trial_models()
+        conds = self._leaf_conditions()
+        minutes = total * (float(self._trial_seconds.value) + (60 if conds else 45)) / 60   # reset, respuesta, hoja
+        per = (" + ".join(f"{len(self._condition_models(models, c))} {'no leaf' if c == NO_LEAF else c}"
+                          for c in conds) if conds else f"{len(models)} model{'s' if len(models) != 1 else ''}")
+        lines = [f"{len(positions) if positions is not None else len(grid)} of {len(grid)} positions × "
+                 f"{int(self._trials_per_pos.value)} × ({per}) = **{total} trials** (~{minutes / 60:.1f} h)"]
+        empty = [c for c in conds if c != NO_LEAF and not self._condition_models(models, c)]
+        if empty:
+            lines.append(f"**⚠ no ticked model uses {', '.join(empty)}**")
+        self._trial_grid_info.content = "  \n".join(lines)
 
     def _refresh_resume(self):
         models = self._trial_models()
@@ -237,16 +268,22 @@ class TrialsTabMixin:
             problem = self._model_problem(model)
             if problem:
                 return f"{label}: {problem}"
+        empty = [c for c in self._leaf_conditions() if c != NO_LEAF and not self._condition_models(models, c)]
+        if empty:
+            return f"no ticked model uses {', '.join(empty)} (or tick All models in every condition)"
         return None
 
     def _condition_args(self) -> list:
         args = []
         if self._trial_condition.value.strip():
             args += ["--condition", self._trial_condition.value.strip()]
-        if self._trial_leaf_cam.value != NO_LEAF:
-            args += ["--leaf_cover_camera", self._trial_leaf_cam.value,
+        conds = self._leaf_conditions()
+        if conds:
+            args += ["--leaf_conditions", *conds,
                      "--leaf_cover_pct", f"{float(self._trial_leaf_pct.value):g}",
                      "--leaf_cover_tol", f"{float(self._trial_leaf_tol.value):g}"]
+            if self._trial_leaf_all.value:
+                args.append("--leaf_all_models")
         return args
 
     def _model_args(self, models) -> list:

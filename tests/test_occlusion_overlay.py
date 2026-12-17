@@ -66,3 +66,13 @@ class OperatorLeafCoverTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_preview_mosaic_fits_three_views_in_two_columns():
+    import numpy as np
+    from splatsim.robots.station.panel import preview_mosaic
+    views = [(n, np.full((360, 640, 3), v, np.uint8)) for n, v in (("a", 50), ("b", 100), ("c", 150))]
+    out = preview_mosaic(views)
+    assert out.shape == (720, 1280, 3)
+    assert out[400, 320 + 100, 0] == 150 and out[400, 50, 0] == 0   # la tercera centrada abajo
+    assert preview_mosaic(views[:1]).shape == (360, 640, 3)
