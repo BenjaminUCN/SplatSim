@@ -32,6 +32,7 @@ reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Ro
 # Todas en 16:9 a 640x360, como la sim (camera_image_size [360, 640]); a 640x480 la RealSense recorta los lados.
 # Muñeca: D415 sobre la cuña (12° el 24-nov, 15° desde el 25-nov; fx 454.22, cx 318.54, cy 185.60 a 640x360). Bases (27-nov): izquierda D435 944622074924, derecha D435i 347622074027.
 camera_size: [640, 360]   # ancho, alto; una cámara puede pedir otro con size: [w, h]
+camera_depth: false        # nodes open only color (the server drops depth; the wrist D415's depth sensor hung on 12-16)
 cameras:
   # serials quoted: launch_camera_nodes.py --config compares them as strings
   # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
