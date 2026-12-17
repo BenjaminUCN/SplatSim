@@ -48,6 +48,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))  # raíz del repo, 
 from splatsim.utils.trials.grasp_point import SUCCESS_RADIUS, grasp_error, load_grasp_point
 from splatsim.utils.remote_call import ask_operator, call
 from splatsim.utils.trials.durations import other_durations
+from splatsim.utils.trials import cut_outcome
 
 from splatsim.robots.xarm.config import APPLE_KEY, APPLE_NAME
 from splatsim.utils.scene.peduncle import CLOSED_FRACTION
@@ -83,8 +84,28 @@ class Args:
     dataset_root: str | None = None
     # subcarpeta de output_dir; None -> nombre del modelo en el registro (o su carpeta)
     run_name: str | None = None
+    # retoma una corrida detenida (p. ej. 261214_182338, la fecha de su carpeta): escribe en las mismas
+    # carpetas y salta cada (posición, ensayo) que el modelo ya tiene en su trials.csv. Hay que pasar los
+    # mismos --models/--model, --positions y --trials_per_position: los bloques se comprueban contra lo grabado
+    resume: str | None = None
+    # robot real: hoja delante del tomate en una cámara (p. ej. base_left_rgb), tapando leaf_cover_pct % de él
+    # (± leaf_cover_tol). Antes de cada ensayo el panel mide en vivo cuánto tapa
+    # (splatsim/robots/station/occlusion_overlay.py) y la medición queda en trials.csv (leaf_cover_measured)
+    leaf_cover_camera: str | None = None
+    leaf_cover_pct: float = 50.0
+    leaf_cover_tol: float = 10.0
+    # robot real: varias condiciones con el tomate en la misma posición, como --models aprovecha la posición con
+    # varios modelos: "none" (sin hoja) y/o cámaras, p. ej. none base_left_rgb base_right_rgb wrist_rgb. Por cada
+    # posición y ensayo se corren todas (en orden rotado); en cada una, los modelos que usan esa cámara (todos con
+    # none o --leaf_all_models). El panel mide la hoja en todas las cámaras: la de la condición tapada
+    # leaf_cover_pct %, las demás despejadas. La condición queda en leaf_cover_camera ("" = sin hoja).
+    # Reemplaza a --leaf_cover_camera (que equivale a una sola condición)
+    leaf_conditions: tuple[str, ...] = ()
+    leaf_all_models: bool = False
+    # etiqueta libre de la condición de la corrida (p. ej. wind, lamp_left, occl_left): columna condition
+    condition: str = ""
     # ensayos en la posición actual del tomate, sin moverlo (en vez de recorrer la grilla): lo usa
-    # "Record as trial" del panel; pos_idx es el índice de la grilla si coincide (a 1 cm), si no -1
+    # "Record one trial here" de la pestaña Trials del panel; pos_idx es el índice de la grilla si coincide (a 1 cm), si no -1
     here: bool = False
     # oclusión con hojas: por cada posición y cada objetivo (%), una hoja de leaf_dir ajustada a ese
     # objetivo en las cámaras base (0 = sin hoja). La hoja depende solo de leaf_seed y la posición,
@@ -335,6 +356,84 @@ def lower_columns(mm: float, log: list[dict]) -> dict:
             "lower_end_actual": joints(first.get("end_actual"))}
 
 
+NO_LEAF = "none"
+
+
+def leaf_condition_list(args: Args) -> list[str | None]:
+    """Condiciones de hoja de cada bloque: None = sin hoja, o la cámara tapada. [None] sin hojas."""
+    if args.leaf_conditions:
+        conds = [None if c.lower() == NO_LEAF else c for c in args.leaf_conditions]
+        if len(set(conds)) != len(conds):
+            raise SystemExit("--leaf_conditions: hay una condición repetida")
+        return conds
+    return [args.leaf_cover_camera]
+
+
+def leaf_key(cam: str | None) -> str:
+    """Cómo queda la condición en trials.csv (leaf_cover_camera) y en las claves de --resume."""
+    return cam or ""
+
+
+def condition_runs(runs: list, cam: str | None, all_models: bool, cameras_of) -> list:
+    """Los modelos que corren con la hoja en cam: los que usan esa cámara (todos sin hoja o con all_models)."""
+    return [r for r in runs if cam is None or all_models or cam in cameras_of(r)]
+
+
+def block_plan(positions, targets, trials: int, conds: list) -> list[tuple]:
+    """[(pos_idx, target, trial, condición)] en el orden en que se corren; el índice es el bloque. Las
+    condiciones de cada posición × ensayo van seguidas (el tomate se pone una vez) en orden rotado, así cada
+    una va primero el mismo número de veces."""
+    plan, j = [], 0
+    for p in positions:
+        for t in targets:
+            for trial in range(trials):
+                k = j % len(conds)
+                plan += [(p, t, trial, c) for c in conds[k:] + conds[:k]]
+                j += 1
+    return plan
+
+
+def place_leaf_cover(robot, args: Args, title: str, key: str, pos_idx, apple_pos, apple_grid,
+                     cam: str | None, tomato: str = "") -> dict | str | None:
+    """Pide poner la hoja delante del tomate en cam (None: sacarla de todas) mientras el panel mide cuánto tapa
+    en cada cámara; devuelve las columnas leaf_cover_* con la medición al apretar Start, "Skip" si el operador
+    salta la posición o None si detiene. key: la referencia del tomate entero se conserva entre los modelos y
+    condiciones de la misma posición (key). tomato: qué hacer con el tomate, en la misma pregunta."""
+    pct, tol = (args.leaf_cover_pct, args.leaf_cover_tol) if cam else (0.0, args.leaf_cover_tol)
+    reset = False
+    while True:
+        todo = (f"put the leaf in front of the tomato in {cam} so it covers {pct:g}% of it (± {tol:g}); the "
+                "other views must stay clear" if cam else "no leaf this time: take it out so every view is clear")
+        answer = ask_operator(
+            robot, f"{title}: {tomato + '; ' if tomato else ''}{todo}. Start with the leaf out of view so the panel "
+            "measures the whole tomato, then move it in; Re-measure if the blue circle is not the whole tomato",
+            ["Start", "Re-measure", "Skip", "Stop trials"],
+            target_index=pos_idx, target=apple_pos, grid=[list(map(float, p)) for p in apple_grid],
+            leaf_cover={"camera": cam, "target": pct, "tolerance": tol, "key": key, "reset": reset})
+        if answer != "Re-measure":
+            break
+        reset = True
+    if answer == "Stop trials":
+        return None
+    if answer == "Skip":
+        return "Skip"
+    measured = call(robot, "operator_leaf_cover") or {}
+    occ = {name: (m or {}).get("occluded_pct") for name, m in measured.items()}
+    for name, value in sorted(occ.items()):
+        want = pct if name == cam else 0.0
+        if value is None:
+            if name == cam:
+                print(f"[Trials] AVISO: el panel no midió la hoja en {cam} (¿vista apagada o sin tomate?)")
+        elif abs(value - want) > tol:
+            what = "la hoja tapa" if name == cam else "debía quedar despejada y se tapa"
+            print(f"[Trials] AVISO: en {name} {what} {value:.0f}% del tomate (objetivo {want:g} ± {tol:g})")
+    if cam and occ.get(cam) is not None:
+        print(f"[Trials] Hoja en {cam}: tapa {occ[cam]:.0f}% del tomate")
+    by_camera = " ".join(f"{name}={'' if v is None else f'{v:.0f}'}" for name, v in sorted(occ.items()))
+    return {"leaf_cover_camera": leaf_key(cam), "leaf_cover_target": pct,
+            "leaf_cover_measured": "" if occ.get(cam) is None else occ[cam], "leaf_cover_by_camera": by_camera}
+
+
 def run_trial(robot, agent, apple_pos, trial_seconds, metadata, root, grasp_point,
               reset: bool = True, measure_occlusion: bool = False, leaf: dict | None = None,
               stop_on_success: bool = False, success_extra_seconds: float = 0.0,
@@ -562,12 +661,19 @@ def main(args: Args) -> None:
 
     from splatsim.agents.lerobot_diffusion_agent import DEFAULT_CHECKPOINT, LeRobotDiffusionAgent
 
-    stamp = datetime.datetime.now().strftime("%y%m%d_%H%M%S")
+    stamp = args.resume or datetime.datetime.now().strftime("%y%m%d_%H%M%S")
     runs = []    # uno por modelo: checkpoint, run_name, root, agent (y su trials.csv)
-    for checkpoint in checkpoints or [args.checkpoint or DEFAULT_CHECKPOINT]:
+    runs_wanted = checkpoints or [args.checkpoint or DEFAULT_CHECKPOINT]
+    for checkpoint in runs_wanted:
         # apto para nombre de carpeta (el panel pasa la etiqueta del modelo, que puede tener espacios)
-        run_name = re.sub(r"[^\w.+-]+", "_", args.run_name or run_name_for(checkpoint)).strip("_")
+        # --models: la carpeta del checkpoint, como los ensayos reales anteriores (las etiquetas del registro
+        # pueden repetirse, p. ej. A2R y A2L dan "2cam-..."); un solo modelo: la etiqueta del registro
+        name = (args.run_name or (os.path.basename(checkpoint.rstrip("/")) if len(runs_wanted) > 1
+                                  else run_name_for(checkpoint)))
+        run_name = re.sub(r"[^\w.+-]+", "_", name).strip("_")
         root = os.path.join(os.path.expanduser(args.output_dir), run_name, stamp)
+        if args.resume and not os.path.isfile(os.path.join(root, "trials.csv")):
+            raise SystemExit(f"--resume {args.resume}: no existe {root}/trials.csv (¿mismos modelos y output_dir?)")
         os.makedirs(root, exist_ok=True)
         # corridas anteriores del mismo modelo con otra duración: compare_trials.py no las mezcla
         for seconds, old in other_durations(os.path.dirname(root), args.trial_seconds, skip=root).items():
@@ -635,12 +741,18 @@ def main(args: Args) -> None:
             positions = zigzag_order(apple_grid, positions)
             print(f"[Trials] Orden en zigzag: {' '.join(map(str, positions))}")
     targets = list(args.occlusion_targets) if args.occlusion_targets and not manual else [None]
-    total = len(positions) * len(targets) * args.trials_per_position * len(runs)
+    conds = leaf_condition_list(args)
+    leaf_mode = any(c is not None for c in conds)   # el operador pone (o saca) la hoja antes de cada ensayo
+    cameras_of = lambda r: policy_cameras(r["agent"])
+    plan = block_plan(positions, targets, args.trials_per_position, conds)
+    total = sum(len(condition_runs(runs, c, args.leaf_all_models, cameras_of)) for *_, c in plan)
     fields = ["pos_idx", "trial", "x", "y", "z", "folder", "frames", "final_dist", "min_dist",
               "final_grasp_err", "min_grasp_err", "manual_success", "grasp_point", "trial_seconds",
               "time_to_success", "stopped_on_success", "success_extra_seconds", "n_action_steps",
               "noise_scheduler", "num_inference_steps", "chunk_latency_ms", "chunks",
-              "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck"]
+              "inference_latency", "async_inference", "control_mode", "ended_by", "duration_s", "close_command_s", "gripper_max_after_close", "gripper_stuck",
+              "block", "model_order", "model_index", "cut_outcome", "condition",
+              "leaf_cover_camera", "leaf_cover_target", "leaf_cover_measured", "leaf_cover_by_camera"]
     if first_obs.get("peduncle_error") is not None:   # escena con cortadora: métricas del corte
         fields += ["min_cut_err", "cut_err_at_command", "cut_err_at_closed", "time_to_cut", "peduncle_cut",
                    "peduncle_held"]
@@ -713,190 +825,284 @@ def main(args: Args) -> None:
     # con qué punto se midió el error de agarre: compare_trials.py recalcula si cambió
     point_text = " ".join(f"{v:.4f}" for v in grasp_point)
 
+    # --resume: (posición, ensayo) -> bloque de lo ya grabado por cada modelo
+    for run in runs:
+        run["done"] = {}
+        if args.resume:
+            with open(os.path.join(run["root"], "trials.csv"), newline="") as f:
+                reader = csv.DictReader(f)
+                run["fields"] = reader.fieldnames
+                for r in reader:
+                    key = (int(r["pos_idx"]), int(r["trial"]), r.get("leaf_cover_camera") or "")
+                    run["done"][key] = r.get("block")
+    if args.leaf_conditions and args.leaf_cover_camera:
+        raise SystemExit("--leaf_conditions reemplaza a --leaf_cover_camera: usa solo uno")
+    if leaf_mode:
+        if not manual:
+            raise SystemExit("--leaf_conditions / --leaf_cover_camera: solo en el robot real (en el sim, "
+                             "--occlusion_targets)")
+        for cam in filter(None, conds):
+            if cam not in first_obs:
+                raise SystemExit(f"--leaf_conditions {cam}: el servidor no tiene esa cámara")
+            if not condition_runs(runs, cam, args.leaf_all_models, cameras_of):
+                raise SystemExit(f"--leaf_conditions {cam}: ningún modelo usa esa cámara (--leaf_all_models los "
+                                 "corre igual)")
+            if "wrist" in cam:
+                print("[Trials] AVISO: desde home la muñeca no ve el tomate; el panel no podrá medir la hoja")
+        for cam in conds:
+            names = [r["run_name"] for r in condition_runs(runs, cam, args.leaf_all_models, cameras_of)]
+            print(f"[Trials] Condición {cam or 'sin hoja'}: {', '.join(names)}")
+    if args.resume and targets != [None]:
+        raise SystemExit("--resume no funciona con --occlusion_targets")
+    if args.resume:
+        # el bloque que tendría cada (posición, ensayo, condición) con estos argumentos
+        expected = {(p, t, leaf_key(c)): b for b, (p, _, t, c) in enumerate(plan)}
+        for run in runs:
+            wrong = [key for key, blk in run["done"].items()
+                     if key not in expected or (blk not in (None, "") and int(blk) != expected[key])]
+            if wrong:
+                raise SystemExit(f"--resume: {run['run_name']} tiene (posición, ensayo) {wrong[:5]} fuera de lugar "
+                                 "con estos argumentos: pasa los mismos --positions, --trials_per_position y "
+                                 "--leaf_conditions")
+        left = sum(1 for p, _, t, c in plan for run in condition_runs(runs, c, args.leaf_all_models, cameras_of)
+                   if (p, t, leaf_key(c)) not in run["done"])
+        print(f"[Trials] Retomando {stamp}: {total - left} ensayos ya hechos, faltan {left}")
+
     with contextlib.ExitStack() as files:
         for run in runs:
-            run["file"] = files.enter_context(open(os.path.join(run["root"], "trials.csv"), "w", newline=""))
-            run["writer"] = csv.DictWriter(run["file"], fieldnames=fields)
-            run["writer"].writeheader()
+            path = os.path.join(run["root"], "trials.csv")
+            run["file"] = files.enter_context(open(path, "a" if args.resume else "w", newline=""))
+            # al retomar se sigue con las columnas del archivo (las nuevas que no estén se pierden)
+            names = run.get("fields") or fields
+            missing = [c for c in fields if c not in names]
+            if missing:
+                print(f"[Trials] AVISO: {path} no tiene las columnas {missing}; no se guardan al retomar")
+            run["writer"] = csv.DictWriter(run["file"], fieldnames=names, extrasaction="ignore")
+            if not args.resume:
+                run["writer"].writeheader()
         done = 0     # ensayos terminados o saltados (los descartados se repiten)
         stop = False
-        rounds = 0   # rondas (posición × ensayo): rotan el orden de los modelos
         try:
-            for pos_idx, target in ((p, t) for p in positions for t in targets):
+            last_place, skip_place = None, False
+            for block, (pos_idx, target, trial, cover_cam) in enumerate(plan):
                 apple_pos = here if args.here else apple_grid[pos_idx]
                 # la misma hoja (sorteada por posición) en todos los niveles: solo cambia cuánto tapa
                 leaf = None if target is None else {"leaf_dir": args.leaf_dir, "target": target,
                                                     "key": pos_idx, "seed": args.leaf_seed}
                 if leaf is not None and args.leaf_camera:
                     leaf.update(cameras=[args.leaf_camera], reference_q=pregrasp.get(pos_idx))
-                for trial in range(args.trials_per_position):
-                    k = rounds % len(runs)
-                    order = runs[k:] + runs[:k]
-                    rounds += 1
-                    skip_round = False
-                    for m, run in enumerate(order):
-                        agent, checkpoint, run_name, root = run["agent"], run["checkpoint"], run["run_name"], run["root"]
-                        while True:   # se repite si el operador descarta el ensayo
-                            n = done + 1
-                            variation = (draw_variation(pos_idx * 100 + trial, list(base_cameras), ranges, args.variation_seed)
-                                         if ranges else None)
-                            where = "actual" if args.here else ""
-                            level = "" if target is None else f", oclusión {target:g}%"
-                            lower = ""
-                            if args.lower_ab:   # A/B: pares sin bajar, impares bajando
-                                agent.lower_before_cut_mm = args.lower_before_cut_mm if trial % 2 else 0.0
-                                lower = f", bajar {agent.lower_before_cut_mm:g} mm antes de cortar"
-                            model = f", modelo {m + 1}/{len(order)} {run_name}" if len(runs) > 1 else ""
-                            print(f"\n[Trials] {n}/{total} — posición {where} {pos_idx} {apple_pos}{level}, ensayo {trial}"
-                                  f"{lower}{model}")
-                            if manual:
-                                call(robot, "stop_recording")
-                                call(robot, "reset_robot")
-                                place = (f"at grid position #{pos_idx} {tuple(apple_pos)}" if apple_pos
-                                         else "where you want it")
-                                variant = (f" (variant: lower {agent.lower_before_cut_mm:g} mm before the cut)"
-                                           if args.lower_ab else "")
-                                # con varios modelos el panel solo dice cuál de la ronda es, no su nombre
-                                which = f" (model {m + 1}/{len(order)})" if len(runs) > 1 else ""
-                                todo = ("place the tomato " + place if m == 0 else
-                                        f"same position #{pos_idx}: put the tomato back if it moved or was cut")
-                                answer = ask_operator(robot, f"Trial {n}/{total}{which}{variant}: {todo}, "
-                                                      "then press Start", ["Start", "Skip", "Stop trials"],
-                                                      target_index=None if args.here else pos_idx,
-                                                      target=apple_pos,
-                                                      grid=[list(map(float, p)) for p in apple_grid])
+                cond_runs = condition_runs(runs, cover_cam, args.leaf_all_models, cameras_of)
+                if (pos_idx, target, trial) != last_place:
+                    # posición × ensayo nueva: el tomate se pone una vez para todas sus condiciones
+                    last_place, skip_place = (pos_idx, target, trial), False
+                    first = True    # el primero que corre pone el tomate (al retomar puede no ser m = 0)
+                if skip_place:      # el operador saltó esta posición: también sus otras condiciones
+                    done += len(cond_runs)
+                    continue
+                k = block % len(cond_runs)
+                order = cond_runs[k:] + cond_runs[:k]
+                skip_round = False
+                cond_text = ("" if not leaf_mode else
+                             f", hoja en {cover_cam}" if cover_cam else ", sin hoja")
+                for m, run in enumerate(order):
+                    if (pos_idx, trial, leaf_key(cover_cam)) in run["done"]:   # --resume: ya grabado
+                        done += 1
+                        continue
+                    agent, checkpoint, run_name, root = run["agent"], run["checkpoint"], run["run_name"], run["root"]
+                    while True:   # se repite si el operador descarta el ensayo
+                        n = done + 1
+                        variation = (draw_variation(pos_idx * 100 + trial, list(base_cameras), ranges, args.variation_seed)
+                                     if ranges else None)
+                        where = "actual" if args.here else ""
+                        level = "" if target is None else f", oclusión {target:g}%"
+                        lower = ""
+                        if args.lower_ab:   # A/B: pares sin bajar, impares bajando
+                            agent.lower_before_cut_mm = args.lower_before_cut_mm if trial % 2 else 0.0
+                            lower = f", bajar {agent.lower_before_cut_mm:g} mm antes de cortar"
+                        model = f", modelo {m + 1}/{len(order)} {run_name}" if len(runs) > 1 else ""
+                        print(f"\n[Trials] {n}/{total} — posición {where} {pos_idx} {apple_pos}{level}, ensayo {trial}"
+                              f"{cond_text}{lower}{model}")
+                        if manual:
+                            call(robot, "stop_recording")
+                            call(robot, "reset_robot")
+                            place = (f"at grid position #{pos_idx} {tuple(apple_pos)}" if apple_pos
+                                     else "where you want it")
+                            variant = (f" (variant: lower {agent.lower_before_cut_mm:g} mm before the cut)"
+                                       if args.lower_ab else "")
+                            # con varios modelos el panel solo dice cuál de la ronda es, no su nombre
+                            which = f" (model {m + 1}/{len(order)})" if len(runs) > 1 else ""
+                            todo = ("place the tomato " + place if first else
+                                    f"same position #{pos_idx}: put the tomato back if it moved or was cut")
+                            # con hojas, el tomate y la hoja van en una sola pregunta, ya con el brazo en home
+                            answer = "Start" if leaf_mode else ask_operator(
+                                robot, f"Trial {n}/{total}{which}{variant}: {todo}, then press Start",
+                                ["Start", "Skip", "Stop trials"], target_index=None if args.here else pos_idx,
+                                target=apple_pos, grid=[list(map(float, p)) for p in apple_grid])
+                            if answer == "Stop trials":
+                                stop = True
+                                break
+                            if answer == "Skip":   # la posición del tomate es de toda la ronda
+                                print("[Trials] Saltado por el operador"
+                                      + (" (el resto de los modelos y condiciones de esta posición también)"
+                                     if len(runs) > 1 or len(conds) > 1 else ""))
+                                done += len(order) - m
+                                skip_round = True
+                                break
+                            # el operador pudo mover el brazo o la cortadora mientras ponía el tomate: home y
+                            # cortadora abierta antes de que la política reciba la primera observación
+                            call(robot, "reset_robot")
+                            if not open_pruner(robot):
+                                answer = ask_operator(robot, "The pruner did not open (Recover? OpenRB?). Fix it, "
+                                                      "then Start, or Stop trials", ["Start", "Stop trials"])
                                 if answer == "Stop trials":
                                     stop = True
                                     break
-                                if answer == "Skip":   # la posición del tomate es de toda la ronda
-                                    print("[Trials] Saltado por el operador"
-                                          + (" (el resto de los modelos de esta ronda también)" if len(runs) > 1 else ""))
+                                call(robot, "reset_robot")
+                                if not open_pruner(robot):
+                                    print("[Trials] AVISO: la cortadora sigue sin abrir; el ensayo parte igual")
+                            if leaf_mode:
+                                leaf_cover = place_leaf_cover(robot, args, f"Trial {n}/{total}{which}{variant}",
+                                                              f"{pos_idx}/{trial}", pos_idx, apple_pos, apple_grid,
+                                                              cover_cam, tomato=todo)
+                                if leaf_cover is None:
+                                    stop = True
+                                    break
+                                if leaf_cover == "Skip":
+                                    print("[Trials] Saltado por el operador (el resto de los modelos y "
+                                          "condiciones de esta posición también)")
                                     done += len(order) - m
                                     skip_round = True
                                     break
-                                # el operador pudo mover el brazo o la cortadora mientras ponía el tomate: home y
-                                # cortadora abierta antes de que la política reciba la primera observación
-                                call(robot, "reset_robot")
-                                if not open_pruner(robot):
-                                    answer = ask_operator(robot, "The pruner did not open (Recover? OpenRB?). Fix it, "
-                                                          "then Start, or Stop trials", ["Start", "Stop trials"])
-                                    if answer == "Stop trials":
-                                        stop = True
-                                        break
-                                    call(robot, "reset_robot")
-                                    if not open_pruner(robot):
-                                        print("[Trials] AVISO: la cortadora sigue sin abrir; el ensayo parte igual")
-                            metadata = {"pos_idx": pos_idx, "trial": trial, "apple_position": apple_pos,
-                                        "trial_seconds": args.trial_seconds, "manual": manual,
-                                        "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else None,
-                                        "n_action_steps": agent.policy.config.n_action_steps,
-                                        "inference_latency": args.inference_latency, "async_inference": args.async_inference,
-                                        "waypoint_tolerance": args.waypoint_tolerance,
-                                        "gripper_threshold": args.gripper_threshold,
-                                        "hold_while_closing": args.hold_while_closing,
-                                        "latch_closed": args.latch_closed,
-                                        "close_when_cuttable": args.close_when_cuttable,
-                                        "close_detector": args.close_detector,
-                                        "detector_threshold": args.detector_threshold if args.close_detector else None,
-                                        "detector_consecutive": args.detector_consecutive if args.close_detector else None,
-                                        "lower_before_cut_mm": getattr(agent, "lower_before_cut_mm", 0.0),
-                                        "lower_speed_mm_s": args.lower_speed_mm_s if args.lower_before_cut_mm else None,
-                                        "waypoint_max_steps": args.waypoint_max_steps if args.waypoint_tolerance else None,
-                                        "checkpoint": checkpoint, "run_name": run_name,
-                                        "blank_cameras": list(args.blank_cameras),
-                                        "color_shift": " ".join(f"{v:g}" for v in args.color_shift),
-                                        "sharpen": " ".join(f"{v:g}" for v in args.sharpen),
-                                        "background_leaf_dir": args.background_leaf_dir,
-                                        "background_seed": args.background_seed if args.background_leaf_dir else None,
-                                        "leaf_reference": "pregrasp" if pregrasp.get(pos_idx) else None,
-                                        "leaf_pregrasp": args.leaf_pregrasp if pregrasp else None,
-                                        "variation": variation,
-                                        "variation_ranges": ranges.as_dict() if ranges else None}
-                            result = run_trial(robot, agent, None if (args.here or manual) else apple_pos,
-                                               args.trial_seconds, metadata, root, grasp_point,
-                                               reset=not manual, measure_occlusion=not manual, leaf=leaf,
-                                               stop_on_success=args.stop_on_success and not manual,
-                                               success_extra_seconds=args.success_extra_seconds,
-                                               blank_cameras=args.blank_cameras,
-                                               color_shift=args.color_shift, sharpen=args.sharpen,
-                                               background={"leaf_dir": args.background_leaf_dir,
-                                                           "key": pos_idx * 100 + trial,
-                                                           "seed": args.background_seed,
-                                                           "n_min": args.background_n[0],
-                                                           "n_max": args.background_n[1]}
-                                               if args.background_leaf_dir else None,
-                                               color_cameras=tuple(policy_cameras(agent)),
-                                               track_camera=args.track_occlusion, track_every=args.track_every,
-                                               variation=variation,
-                                               hold_steps=0 if args.async_inference else latency_steps,
-                                               end_after_closed_s=end_after_closed, stop_buttons=manual)
-                            if result.pop("discarded"):
-                                print(f"[Trials] Descartado por el operador durante el ensayo ({result['folder']}); "
+                        if not (manual and leaf_mode):
+                            leaf_cover = {}
+                        metadata = {"pos_idx": pos_idx, "trial": trial, "apple_position": apple_pos,
+                                    "condition": args.condition, **leaf_cover,
+                                    "trial_seconds": args.trial_seconds, "manual": manual,
+                                    "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else None,
+                                    "n_action_steps": agent.policy.config.n_action_steps,
+                                    "inference_latency": args.inference_latency, "async_inference": args.async_inference,
+                                    "waypoint_tolerance": args.waypoint_tolerance,
+                                    "gripper_threshold": args.gripper_threshold,
+                                    "hold_while_closing": args.hold_while_closing,
+                                    "latch_closed": args.latch_closed,
+                                    "close_when_cuttable": args.close_when_cuttable,
+                                    "close_detector": args.close_detector,
+                                    "detector_threshold": args.detector_threshold if args.close_detector else None,
+                                    "detector_consecutive": args.detector_consecutive if args.close_detector else None,
+                                    "lower_before_cut_mm": getattr(agent, "lower_before_cut_mm", 0.0),
+                                    "lower_speed_mm_s": args.lower_speed_mm_s if args.lower_before_cut_mm else None,
+                                    "waypoint_max_steps": args.waypoint_max_steps if args.waypoint_tolerance else None,
+                                    "checkpoint": checkpoint, "run_name": run_name,
+                                    "blank_cameras": list(args.blank_cameras),
+                                    "color_shift": " ".join(f"{v:g}" for v in args.color_shift),
+                                    "sharpen": " ".join(f"{v:g}" for v in args.sharpen),
+                                    "background_leaf_dir": args.background_leaf_dir,
+                                    "background_seed": args.background_seed if args.background_leaf_dir else None,
+                                    "leaf_reference": "pregrasp" if pregrasp.get(pos_idx) else None,
+                                    "leaf_pregrasp": args.leaf_pregrasp if pregrasp else None,
+                                    "variation": variation,
+                                    "variation_ranges": ranges.as_dict() if ranges else None}
+                        result = run_trial(robot, agent, None if (args.here or manual) else apple_pos,
+                                           args.trial_seconds, metadata, root, grasp_point,
+                                           reset=not manual, measure_occlusion=not manual, leaf=leaf,
+                                           stop_on_success=args.stop_on_success and not manual,
+                                           success_extra_seconds=args.success_extra_seconds,
+                                           blank_cameras=args.blank_cameras,
+                                           color_shift=args.color_shift, sharpen=args.sharpen,
+                                           background={"leaf_dir": args.background_leaf_dir,
+                                                       "key": pos_idx * 100 + trial,
+                                                       "seed": args.background_seed,
+                                                       "n_min": args.background_n[0],
+                                                       "n_max": args.background_n[1]}
+                                           if args.background_leaf_dir else None,
+                                           color_cameras=tuple(policy_cameras(agent)),
+                                           track_camera=args.track_occlusion, track_every=args.track_every,
+                                           variation=variation,
+                                           hold_steps=0 if args.async_inference else latency_steps,
+                                           end_after_closed_s=end_after_closed, stop_buttons=manual)
+                        if result.pop("discarded"):
+                            print(f"[Trials] Descartado por el operador durante el ensayo ({result['folder']}); "
+                                  "se repite el ensayo")
+                            continue
+                        if manual:
+                            call(robot, "stop_recording")
+                            question = f"Trial {n}/{total} finished: result?"
+                            if result["gripper_stuck"]:
+                                print("[Trials] AVISO: la política ordenó cerrar y la cortadora no se movió")
+                                question = (f"⚠ The policy commanded the cut at {result['close_command_s']:.1f} s "
+                                            "but the pruner did not move (Recover? OpenRB?). Discard unless the "
+                                            "trial should count. " + question)
+                            options = ["Success", "Partial cut", "Fail", "Discard"] if args.lower_ab else \
+                                ["Success", "Fail", "Discard"]
+                            answer = ask_operator(robot, question, options)
+                            if answer == "Discard":
+                                print(f"[Trials] Descartado por el operador ({result['folder']}); "
                                       "se repite el ensayo")
                                 continue
-                            if manual:
-                                call(robot, "stop_recording")
-                                question = f"Trial {n}/{total} finished: result?"
-                                if result["gripper_stuck"]:
-                                    print("[Trials] AVISO: la política ordenó cerrar y la cortadora no se movió")
-                                    question = (f"⚠ The policy commanded the cut at {result['close_command_s']:.1f} s "
-                                                "but the pruner did not move (Recover? OpenRB?). Discard unless the "
-                                                "trial should count. " + question)
-                                options = ["Success", "Partial cut", "Fail", "Discard"] if args.lower_ab else \
-                                    ["Success", "Fail", "Discard"]
-                                answer = ask_operator(robot, question, options)
-                                if answer == "Discard":
-                                    print(f"[Trials] Descartado por el operador ({result['folder']}); "
-                                          "se repite el ensayo")
-                                    continue
-                                result["manual_success"] = int(answer == "Success")
-                                if args.lower_ab:
-                                    result["cut_result"] = {"Success": "yes", "Partial cut": "partial"}.get(answer, "no")
-                                    contact = ask_operator(robot, f"Trial {n}/{total}: did the pruner touch or push "
-                                                           "the fruit?", ["No", "Touched", "Pushed"])
-                                    result["fruit_contact"] = contact.lower()
-                                    if contact == "Pushed":
-                                        print("[Trials] AVISO: la cortadora empujó el fruto")
-                            row = {"pos_idx": pos_idx, "trial": trial, **result, "grasp_point": point_text,
-                                   "trial_seconds": args.trial_seconds,
-                                   "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else "",
-                                   "n_action_steps": agent.policy.config.n_action_steps,
-                                   "inference_latency": args.inference_latency, "async_inference": args.async_inference,
-                                   "noise_scheduler": agent.sampler[0], "num_inference_steps": agent.sampler[1]}
-                            if args.waypoint_tolerance is not None:
-                                row.update(waypoint_tolerance=args.waypoint_tolerance,
-                                           waypoint_max_steps=args.waypoint_max_steps)
-                            if args.gripper_threshold is not None:
-                                row["gripper_threshold"] = args.gripper_threshold
-                            if args.blank_cameras:
-                                row["blank_cameras"] = " ".join(args.blank_cameras)
-                            if apple_pos:
-                                row.update(x=apple_pos[0], y=apple_pos[1], z=apple_pos[2])
-                            if variation:
-                                jit = np.array(list(variation["camera_jitter"].values())).reshape(-1, 6)
-                                if variation.get("tomato_tilt"):
-                                    row.update(tomato_tilt_deg=round(np.degrees(variation["tomato_tilt"][0]), 1),
-                                               tomato_tilt_azimuth_deg=round(np.degrees(variation["tomato_tilt"][1]), 1))
-                                row.update(tomato_yaw_deg=round(np.degrees(variation["tomato_yaw"]), 1),
-                                           camera_jitter_mm=round(float(np.abs(jit[:, :3]).max()) * 1000, 1),
-                                           camera_jitter_deg=round(float(np.degrees(np.abs(jit[:, 3:]).max())), 2))
-                            # cómo siguió el servidor los objetivos (position / interp / velocity / vtrack)
-                            row["control_mode"] = robot.get_observations().get("control_mode", "")
-                            run["writer"].writerow(row)
-                            run["file"].flush()
-                            if manual:
-                                print(f"[Trials] {result['frames']} frames, resultado: {answer.lower()}")
-                            else:
-                                reached = ("" if result["time_to_success"] is None
-                                           else f", éxito a los {result['time_to_success']:.1f} s")
-                                print(f"[Trials] {result['frames']} frames, error de agarre final "
-                                      f"{result['final_grasp_err']:.3f} m, mín {result['min_grasp_err']:.3f} m{reached}")
-                            done += 1
-                            break
-                        if stop or skip_round:
-                            break
-                    if stop:
+                            result["manual_success"] = int(answer == "Success")
+                            if answer == "Success" and not args.lower_ab:
+                                # qué pasó con el tomate (splatsim/utils/trials/cut_outcome.py); se puede
+                                # dejar para después y marcar en review_recordings.py
+                                how = ask_operator(
+                                    robot, f"Trial {n}/{total} success: what happened to the tomato? Cut and "
+                                    "held or fell; Uncut = gripped but not fully cut, for lack of torque on the "
+                                    "peduncle alone or because it also bit the cable; Later = mark it in "
+                                    "review_recordings.py", [*cut_outcome.OUTCOMES.values(), cut_outcome.LATER])
+                                result["cut_outcome"] = cut_outcome.from_label(how) or ""
+                            if args.lower_ab:
+                                result["cut_result"] = {"Success": "yes", "Partial cut": "partial"}.get(answer, "no")
+                                contact = ask_operator(robot, f"Trial {n}/{total}: did the pruner touch or push "
+                                                       "the fruit?", ["No", "Touched", "Pushed"])
+                                result["fruit_contact"] = contact.lower()
+                                if contact == "Pushed":
+                                    print("[Trials] AVISO: la cortadora empujó el fruto")
+                        row = {"pos_idx": pos_idx, "trial": trial, **result, "grasp_point": point_text,
+                               "trial_seconds": args.trial_seconds,
+                               "success_extra_seconds": args.success_extra_seconds if args.stop_on_success else "",
+                               "n_action_steps": agent.policy.config.n_action_steps,
+                               "inference_latency": args.inference_latency, "async_inference": args.async_inference,
+                               "noise_scheduler": agent.sampler[0], "num_inference_steps": agent.sampler[1]}
+                        if args.waypoint_tolerance is not None:
+                            row.update(waypoint_tolerance=args.waypoint_tolerance,
+                                       waypoint_max_steps=args.waypoint_max_steps)
+                        if args.gripper_threshold is not None:
+                            row["gripper_threshold"] = args.gripper_threshold
+                        if args.blank_cameras:
+                            row["blank_cameras"] = " ".join(args.blank_cameras)
+                        if apple_pos:
+                            row.update(x=apple_pos[0], y=apple_pos[1], z=apple_pos[2])
+                        if variation:
+                            jit = np.array(list(variation["camera_jitter"].values())).reshape(-1, 6)
+                            if variation.get("tomato_tilt"):
+                                row.update(tomato_tilt_deg=round(np.degrees(variation["tomato_tilt"][0]), 1),
+                                           tomato_tilt_azimuth_deg=round(np.degrees(variation["tomato_tilt"][1]), 1))
+                            row.update(tomato_yaw_deg=round(np.degrees(variation["tomato_yaw"]), 1),
+                                       camera_jitter_mm=round(float(np.abs(jit[:, :3]).max()) * 1000, 1),
+                                       camera_jitter_deg=round(float(np.degrees(np.abs(jit[:, 3:]).max())), 2))
+                        # cómo siguió el servidor los objetivos (position / interp / velocity / vtrack)
+                        row["control_mode"] = robot.get_observations().get("control_mode", "")
+                        # bloque (posición × ensayo × condición de hoja, en el orden en que se corrió) y lugar del
+                        # modelo en él (1 = primero): con --models el orden rota de bloque en bloque; sirve para ver
+                        # si el desgaste del tomate entre modelos del mismo bloque favorece a alguno. model_index:
+                        # su lugar en --models (el panel lo usa para retomar en el mismo orden)
+                        row.update(block=block, model_order=m + 1, model_index=runs.index(run),
+                                   condition=args.condition, **leaf_cover)
+                        run["writer"].writerow(row)
+                        run["file"].flush()
+                        if manual:
+                            print(f"[Trials] {result['frames']} frames, resultado: {answer.lower()}")
+                        else:
+                            reached = ("" if result["time_to_success"] is None
+                                       else f", éxito a los {result['time_to_success']:.1f} s")
+                            print(f"[Trials] {result['frames']} frames, error de agarre final "
+                                  f"{result['final_grasp_err']:.3f} m, mín {result['min_grasp_err']:.3f} m{reached}")
+                        done += 1
+                        first = False
                         break
+                    if stop or skip_round:
+                        break
+                if skip_round:
+                    skip_place = True
                 if stop:
                     print("[Trials] Detenido por el operador")
                     break

@@ -86,6 +86,9 @@ def short_label(row: dict) -> str:
     if level_text(row.get("occlusion_target")):
         parts.append(f"occ {level_text(row['occlusion_target'])} %")
     parts.append(f"pos {row.get('pos_idx', '?')}")
+    if row.get("cut_outcome"):
+        from splatsim.utils.trials.cut_outcome import SHORT
+        parts.append(SHORT.get(row["cut_outcome"], row["cut_outcome"]))
     return " · ".join(parts)
 
 
@@ -104,6 +107,9 @@ def details(row: dict) -> list[str]:
         lines.append(f"Cut: blade to cut point min {cm('min_cut_err')}{at}"
                      + (f", closed at {t_cut:.1f} s" if t_cut is not None else "")
                      + f" — peduncle cut {row.get('peduncle_cut')}, held {row.get('peduncle_held')}")
+    if row.get("cut_outcome"):
+        from splatsim.utils.trials.cut_outcome import label
+        lines.append(f"Cut outcome: **{label(row['cut_outcome'])}**")
     where = f"position {row.get('pos_idx', '?')} (x {row.get('x')}, y {row.get('y')}, z {row.get('z')}), trial {row.get('trial')}"
     t = _number(row.get("time_to_success"))
     lines.append(where + (f", success at {t:.1f} s" if t is not None else ""))

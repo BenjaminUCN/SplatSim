@@ -37,6 +37,10 @@ parámetros de la corrida abierta (modelo, pasos de acción, IK, cámaras apagad
 Cada episodio muestra su resultado (✓/✗, error mínimo, oclusión, posición) y la carpeta Trial filters filtra
 por éxito, nivel de oclusión, fila z y posición de la grilla. En las corridas de corte, éxito = pedúnculo
 cortado y sujeto (peduncle_held).
+En los éxitos de ensayos reales (manual_success = 1), Cut outcome muestra qué pasó con el tomate (lo que
+marcó el operador en run_policy_trials.py) y permite marcarlo o corregirlo: cortado y sujeto, cortado y
+caído, o sin cortar del todo por falta de torque o por morder el cable (<corrida>/cut_outcomes.yaml,
+splatsim/utils/trials/cut_outcome.py); el resumen de Trial filters los cuenta.
 """
 import io
 import hashlib
@@ -81,7 +85,7 @@ from splatsim.utils.trials.grasp_point import (  # noqa: E402
     save_grasp_point,
     tomato_in_ee,
 )
-from splatsim.utils.trials import run_index, trial_table  # noqa: E402
+from splatsim.utils.trials import cut_outcome, run_index, trial_table  # noqa: E402
 from splatsim.utils.scene.peduncle import CLOSED_FRACTION  # noqa: E402
 from splatsim.utils.data.stop_labels import (  # noqa: E402
     VALID_RADIUS,
@@ -146,6 +150,12 @@ class RecordingFolder:
     def __init__(self, path: Path):
         self.path = path
         self.trials = trial_table.load_trials(path)   # {} si no es una corrida de run_policy_trials.py
+        # ensayos reales exitosos: si el tomate quedó sujeto, se cayó o no se cortó del todo (cut_outcomes.yaml)
+        # (columna cut_outcome que marcó el operador; cut_outcomes.yaml, lo corregido aquí, manda)
+        self.outcomes = cut_outcome.load_outcomes(path) if self.trials else {}
+        for name, row in self.trials.items():
+            row["cut_outcome_csv"] = row.get("cut_outcome") or ""
+            row["cut_outcome"] = self.outcomes.get(name, row["cut_outcome_csv"])
         self.episodes = sorted((d for d in path.iterdir() if d.is_dir() and any(d.glob("*.pkl"))),
                                key=lambda d: (not d.name.isdigit(), int(d.name) if d.name.isdigit() else 0, d.name))
         self.names = [d.name for d in self.episodes]
@@ -290,6 +300,16 @@ class RecordingFolder:
         else:
             self.stop_labels[name] = label
         save_stop_labels(self.path, self.stop_labels)
+
+    def set_outcome(self, name: str, outcome: str | None) -> None:
+        if outcome is None:      # vuelve a lo que marcó el operador en trials.csv (o a nada)
+            self.outcomes.pop(name, None)
+            if name in self.trials:
+                self.trials[name]["cut_outcome"] = self.trials[name].get("cut_outcome_csv", "")
+        else:
+            self.outcomes[name] = outcome
+            self.trials[name]["cut_outcome"] = outcome
+        cut_outcome.save_outcomes(self.path, self.outcomes)
 
     def set_discarded(self, name: str, discarded: bool) -> None:
         (self.discarded.add if discarded else self.discarded.discard)(name)
@@ -444,6 +464,9 @@ class Reviewer:
             nav = gui.add_button_group("Navigate", ["◀ Prev", "Next ▶"])
             self.discard_box = gui.add_checkbox("Discard episode", False,
                                                 hint="Excluded from datasets (selection.yaml)")
+            self.outcome_select = gui.add_dropdown(
+                "Cut outcome", [cut_outcome.UNSET, *cut_outcome.OUTCOMES.values()], visible=False,
+                hint="Real successful trials only: what happened to the tomato (cut_outcomes.yaml)")
             delete = gui.add_button_group("Delete", ["This episode", "All discarded"])
             self.delete_info = gui.add_markdown("")
             self.delete_confirm = gui.add_button_group("Confirm", ["Delete from disk", "Cancel"],
@@ -529,6 +552,7 @@ class Reviewer:
             lambda e: e.client and self.open_episode(self.episode_select.value.split(" ")[0]))
         nav.on_click(lambda e: self._step_episode(-1 if e.target.value.startswith("◀") else 1))
         self.discard_box.on_update(lambda e: e.client and self._toggle_discard())
+        self.outcome_select.on_update(lambda e: e.client and self._set_outcome())
         delete.on_click(lambda e: self._ask_delete(e.target.value))
         self.delete_confirm.on_click(lambda e: self._confirm_delete(e.target.value == "Delete from disk"))
         self.frame_slider.on_update(lambda _: self._show_frame(int(self.frame_slider.value)))
@@ -784,6 +808,11 @@ class Reviewer:
             wins = sum(1 for r in rows if r["success"])
             self.trial_summary.content = (f"{len(names)} of {len(self.folder.trials)} trials shown · "
                                           f"{wins}/{len(rows)} successes" if rows else "No trial matches")
+            marked = [r.get("cut_outcome") or None for r in rows if cut_outcome.applies(r)]
+            if marked:
+                counts = " · ".join(f"{cut_outcome.SHORT[key]} {marked.count(key)}" for key in cut_outcome.OUTCOMES)
+                self.trial_summary.content += (f"  \nsuccesses: {counts} · unmarked "
+                                               f"{sum(m is None for m in marked)}")
         self.episode_select.options = options
         if self.episode in names:
             self.episode_select.value = options[names.index(self.episode)]
@@ -797,6 +826,9 @@ class Reviewer:
         self.episode = name
         self.trail_data = self.folder.trail(name)
         self.discard_box.value = name in self.folder.discarded
+        row = self.folder.trials.get(name)
+        self.outcome_select.visible = cut_outcome.applies(row)
+        self.outcome_select.value = cut_outcome.label((row or {}).get("cut_outcome"))
         self._refresh_episode_list()
         self._draw_trail()
         self._build_image_widgets()
@@ -816,6 +848,14 @@ class Reviewer:
             return
         i = names.index(self.episode) if self.episode in names else -1
         self.open_episode(names[(i + delta) % len(names)])
+
+    def _set_outcome(self):
+        row = self.folder.trials.get(self.episode)
+        if not cut_outcome.applies(row):
+            return
+        self.folder.set_outcome(self.episode, cut_outcome.from_label(self.outcome_select.value))
+        self._refresh_episode_list()
+        self._show_info()
 
     def _toggle_discard(self):
         self.folder.set_discarded(self.episode, self.discard_box.value)

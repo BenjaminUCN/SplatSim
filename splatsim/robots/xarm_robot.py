@@ -161,6 +161,8 @@ class XArmRobot(Robot):
         self.max_delta = max_delta
         if real:
             from xarm.wrapper import XArmAPI
+            from splatsim.robots.xarm_sdk_log import quiet_mode_reminder
+            quiet_mode_reminder()     # solo el aviso "The mode may be incorrect", que sale siempre
 
             self.robot = XArmAPI(ip, is_radian=True)
         else:

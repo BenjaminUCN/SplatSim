@@ -109,6 +109,14 @@ class Args:
     # (user/repo o URL); None -> los por defecto del agente; el dataset se busca en configs/registry.yaml
     checkpoint: Optional[str] = None
     dataset_root: Optional[str] = None
+    # lerobot_diffusion: las mismas opciones de inferencia que run_policy_trials.py (None/False: las del modelo)
+    noise_scheduler: Optional[str] = None
+    num_inference_steps: Optional[int] = None
+    hold_while_closing: bool = False
+    latch_closed: bool = False
+    close_detector: Optional[str] = None
+    detector_threshold: float = 0.9
+    detector_consecutive: int = 2
 
 
 def main(args):
@@ -241,6 +249,13 @@ def main(args):
                 checkpoint=args.checkpoint,
                 dataset_root=args.dataset_root,
                 device="cuda",
+                noise_scheduler=args.noise_scheduler,
+                num_inference_steps=args.num_inference_steps,
+                hold_while_closing=args.hold_while_closing,
+                latch_closed=args.latch_closed,
+                close_detector=args.close_detector,
+                detector_threshold=args.detector_threshold,
+                detector_consecutive=args.detector_consecutive,
             )
             startup_steps = 2
             query_new_joints_per_startup_step = True

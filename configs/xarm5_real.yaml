@@ -32,6 +32,7 @@ reset_speed: 0.3          # rad/s of the slowest-finishing joint during Reset Ro
 # Todas en 16:9 a 640x360, como la sim (camera_image_size [360, 640]); a 640x480 la RealSense recorta los lados.
 # Muñeca: D415 sobre la cuña (12° el 24-nov, 15° desde el 25-nov; fx 454.22, cx 318.54, cy 185.60 a 640x360). Bases (27-nov): izquierda D435 944622074924, derecha D435i 347622074027.
 camera_size: [640, 360]   # ancho, alto; una cámara puede pedir otro con size: [w, h]
+camera_depth: false        # nodes open only color (the server drops depth; the wrist D415's depth sensor hung on 12-16)
 cameras:
   # serials quoted: launch_camera_nodes.py --config compares them as strings
   # flip: true = mounted upside down, the node rotates the image 180 deg (the sim renders it upright)
@@ -53,6 +54,20 @@ cameras:
                    intrinsics: [455.07, 454.86, 321.49, 191.04], pose: {xyz: [-0.1464, 0.1884, 0.1359], rpy: [-1.607, 0.0, 1.907]}}  # D435i, right of the arm, printed platform since 2026-11-27
 recordings: ~/data/bc_data/real   # default folder for recordings (r/s + Enter, panel)
 max_record_seconds: 120
+# initial values of the panel's Policy -> Inference options (Run and the Trials tab pass them to
+# run_env_sim.py / run_policy_trials.py): the settings of the Dec 7 and Dec 14 real trials
+policy_options:
+  noise_scheduler: DDIM
+  num_inference_steps: 8
+  hold_while_closing: true
+  latch_closed: true
+  close_detector: ~/data/experiments/261127_home/detector_a4rscdm
+# initial values of the panel's Trials tab (the Dec 14 round: 4x4 grid, positions 4-15, 3 trials, 30 s)
+trial_options:
+  grid: configs/eval_grid_4x4.yaml
+  positions: 4-15
+  trials_per_position: 3
+  trial_seconds: 30
 # URDF shown in the control panel's 3D view (null = the one of --robot_name in objects.yaml)
 # B3 pruner + D415 upside down on the 15 deg wedge and shift plate, camera fitted to the real scan
 # (scene xarm5_realscan_v1w100, the one A0-RS trained on). Build it with:
@@ -60,7 +75,10 @@ max_record_seconds: 120
 #   --dst $U/xarm5_b3_d415_w15_s50_rs.urdf --mesh-dir splatsim/robot_definitions/meshes/hand_held_b3 --camera-down
 #   --lens-camera --camera-model d415 --camera-wedge-deg 15 --no-real-blade --camera-shift-mm 50.4 0 5 --camera-flipped
 #   --camera-fit-deg 1.79 -1.34 -1.06
-urdf: ~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs.urdf
+# The real server uses a copy without the wrist_camera_vis_{x,y,z} axes (the panel draws the cameras itself):
+# the same command with --no-camera-axes and --dst $U/xarm5_b3_d415_w15_s50_rs_noaxes.urdf. Same kinematics; the
+# sim scenes keep the URDF with the axes, since dropping links shifts the PyBullet link indices after them.
+urdf: ~/data/xarm5_lite_urdf/ufactory_xarm5_urdf/xarm5_b3_d415_w15_s50_rs_noaxes.urdf
 # Gripper. type: pruner = cutting pruner B3 (XL330-M288 + three gear stages, 788 deg of servo)
 # with an OpenRB-150 running the usb_to_dynamixel example; xl330 = hand_held_XL330 (under one turn);
 # xarm = the xArm gripper, through the arm's controller.
